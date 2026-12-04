@@ -1,0 +1,11 @@
+# Xcode / xcodegen
+*.xcodeproj
+build/
+DerivedData/
+*.xcarchive
+*.ipa
+.DS_Store
+xcuserdata/
+*.xcuserstate
+.swiftpm
+Package.resolved

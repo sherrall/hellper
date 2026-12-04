@@ -1,0 +1,192 @@
+import WidgetKit
+import SwiftUI
+
+/// 轮图 Widget：small = 迷你轮图 + 平衡分；medium = 轮图 + 今日未完成行动步骤（最多 3 条）。
+/// 数据来自 App Group 容器内的 JSON 快照（WidgetSnapshot），扩展内不触碰 SwiftData。
+struct HelperWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "com.sherrall.helper.wheel", provider: SnapshotProvider()) { entry in
+            WidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("Wheel of Life")
+        .description("Your balance wheel and today's action steps.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// MARK: - Timeline
+
+struct SnapshotEntry: TimelineEntry {
+    let date: Date
+    let snapshot: WidgetSnapshot?
+}
+
+struct SnapshotProvider: TimelineProvider {
+    func placeholder(in context: Context) -> SnapshotEntry {
+        SnapshotEntry(date: Date(), snapshot: WidgetSnapshot.sample)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
+        let snapshot = WidgetSnapshot.load() ?? WidgetSnapshot.sample
+        completion(SnapshotEntry(date: Date(), snapshot: snapshot))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
+        let snapshot = WidgetSnapshot.load()
+        let entry = SnapshotEntry(date: Date(), snapshot: snapshot)
+        let refresh = Calendar.current.date(byAdding: .minute, value: 30, to: Date())
+            ?? Date().addingTimeInterval(1800)
+        completion(Timeline(entries: [entry], policy: .after(refresh)))
+    }
+}
+
+// MARK: - Entry View
+
+struct WidgetEntryView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: SnapshotEntry
+
+    var body: some View {
+        Group {
+            switch family {
+            case .systemMedium:
+                mediumContent
+            default:
+                smallContent
+            }
+        }
+        .containerBackground(for: .widget) { Color.helperBg }
+    }
+
+    // MARK: Small
+
+    private var smallContent: some View {
+        VStack(spacing: 6) {
+            if let snapshot = entry.snapshot, !snapshot.categories.isEmpty {
+                WheelChartView(
+                    sectors: snapshot.categories.map { sector in
+                        WheelSector(
+                            id: sector.id,
+                            name: sector.name,
+                            colorHex: sector.colorHex,
+                            score: sector.score
+                        )
+                    },
+                    showGuideRings: false
+                )
+                .frame(width: 92, height: 92)
+
+                Text(String(format: "%.1f", snapshot.balanceScore))
+                    .font(AppFont.numeric(18))
+                    .foregroundStyle(Color.helperTextPrimary)
+                    .monospacedDigit()
+
+                Text("Balance")
+                    .font(AppFont.micro())
+                    .foregroundStyle(Color.helperTextSecondary)
+            } else {
+                Image(systemName: "circle.hexagonspace")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Color.helperTextTertiary)
+                Text("Open Helper to rate your wheel")
+                    .font(AppFont.caption())
+                    .foregroundStyle(Color.helperTextSecondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Medium
+
+    private var mediumContent: some View {
+        HStack(spacing: 14) {
+            VStack(spacing: 4) {
+                if let snapshot = entry.snapshot, !snapshot.categories.isEmpty {
+                    WheelChartView(
+                        sectors: snapshot.categories.map { sector in
+                            WheelSector(
+                                id: sector.id,
+                                name: sector.name,
+                                colorHex: sector.colorHex,
+                                score: sector.score
+                            )
+                        },
+                        showGuideRings: false
+                    )
+                    .frame(width: 104, height: 104)
+                    Text(String(format: "%.1f balance", snapshot.balanceScore))
+                        .font(AppFont.micro())
+                        .foregroundStyle(Color.helperTextSecondary)
+                        .monospacedDigit()
+                } else {
+                    Image(systemName: "circle.hexagonspace")
+                        .font(.system(size: 28))
+                        .foregroundStyle(Color.helperTextTertiary)
+                    Text("No data yet")
+                        .font(AppFont.micro())
+                        .foregroundStyle(Color.helperTextSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Today's steps")
+                    .font(AppFont.heading(13))
+                    .foregroundStyle(Color.helperTextPrimary)
+
+                if let snapshot = entry.snapshot {
+                    let items = Array(snapshot.todaySteps.prefix(3))
+                    if items.isEmpty {
+                        Text("Nothing pending. Great job!")
+                            .font(AppFont.caption())
+                            .foregroundStyle(Color.helperTextSecondary)
+                    } else {
+                        ForEach(items) { step in
+                            stepRow(step)
+                        }
+                    }
+                } else {
+                    Text("Open Helper to add action steps.")
+                        .font(AppFont.caption())
+                        .foregroundStyle(Color.helperTextSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func stepRow(_ step: WidgetSnapshot.StepItem) -> some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(Color(hex: step.categoryColorHex))
+                .frame(width: 8, height: 8)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(step.title)
+                    .font(AppFont.caption())
+                    .foregroundStyle(Color.helperTextPrimary)
+                    .lineLimit(1)
+                Text(step.stepTypeLabel)
+                    .font(AppFont.micro(9))
+                    .foregroundStyle(Color.helperTextTertiary)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+// MARK: - Helpers
+
+extension WidgetSnapshot.StepItem {
+    var stepTypeLabel: String {
+        switch type {
+        case "habit": return "Habit"
+        case "goal": return "Goal"
+        default: return "Task"
+        }
+    }
+}
