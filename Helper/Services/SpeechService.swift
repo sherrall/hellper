@@ -30,7 +30,11 @@ final class SpeechService {
     // MARK: - Permissions
 
     private func requestMicrophonePermission() async -> Bool {
-        await AVAudioApplication.shared.requestRecordPermission()
+        await withCheckedContinuation { continuation in
+            AVAudioApplication.requestRecordPermission { granted in
+                continuation.resume(returning: granted)
+            }
+        }
     }
 
     private func requestSpeechPermission() async -> Bool {
