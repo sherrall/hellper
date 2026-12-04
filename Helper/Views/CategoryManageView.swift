@@ -150,6 +150,10 @@ struct CategoryEditSheet: View {
         count: 6
     )
 
+    init(category: Category?) {
+        self.category = category
+    }
+
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
