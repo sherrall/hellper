@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 根视图：5 个 Tab + Onboarding 全屏覆盖 + 评估向导覆盖 + 回到前台刷新 Widget。
 struct RootView: View {
-    @Environment(AppState.self) private var appState
+    @EnvironmentObject private var appState: AppState
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("helper.hasSeenOnboarding") private var hasSeenOnboarding = false
     @State private var selectedTab = 0
@@ -48,7 +48,7 @@ struct RootView: View {
         .fullScreenCover(isPresented: $showWizard) {
             AssessmentWizardView()
         }
-        .onChange(of: hasSeenOnboarding) { _, newValue in
+        .onChange(of: hasSeenOnboarding) { newValue in
             guard newValue else { return }
             Task { @MainActor in
                 // 等待 onboarding cover 完成 dismiss 后再触发评估向导
@@ -56,7 +56,7 @@ struct RootView: View {
                 showWizard = true
             }
         }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { phase in
             if phase == .active {
                 appState.refreshWidgetSnapshot()
             }

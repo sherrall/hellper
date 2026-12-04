@@ -1,23 +1,19 @@
 import SwiftUI
-import SwiftData
 
 /// 类别管理页：列表（色点 + 名称 + 分数徽章）、拖拽重排、添加/编辑（sheet）、删除（确认 + 级联）。
 struct CategoryManageView: View {
-    @Environment(\.modelContext) private var context
-    @Environment(AppState.self) private var appState
-    @Query(sort: \Category.sortIndex) private var categories: [Category]
-    @Query(sort: \Assessment.date, order: .reverse) private var assessments: [Assessment]
+    @EnvironmentObject private var appState: AppState
 
     @State private var showAdd = false
     @State private var editingCategory: Category?
     @State private var pendingDelete: Category?
 
     private var activeCategories: [Category] {
-        categories.filter { !$0.isArchived }
+        appState.categories.filter { !$0.isArchived }
     }
 
     private var latest: Assessment? {
-        assessments.first
+        appState.assessments.first
     }
 
     private var deleteBinding: Binding<Bool> {
@@ -49,10 +45,10 @@ struct CategoryManageView: View {
         .navigationTitle("Categories")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .navigationBarLeading) {
                 EditButton()
             }
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     showAdd = true
                 } label: {
@@ -126,18 +122,19 @@ struct CategoryManageView: View {
         var reordered = activeCategories
         reordered.move(fromOffsets: source, toOffset: destination)
         for (index, category) in reordered.enumerated() {
-            category.sortIndex = index
+            var updated = category
+            updated.sortIndex = index
+            reordered[index] = updated
         }
-        try? context.save()
+        appState.updateCategories(reordered)
         appState.refreshWidgetSnapshot()
     }
 }
 
 /// 添加 / 编辑类别：名称 + 12 色色板选择。
 struct CategoryEditSheet: View {
-    @Environment(\.modelContext) private var context
+    @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
-    @Environment(AppState.self) private var appState
 
     let category: Category?   // nil = 新增
 
@@ -193,10 +190,10 @@ struct CategoryEditSheet: View {
             .navigationTitle(category == nil ? "Add Category" : "Edit Category")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Save") { save() }
                         .font(AppFont.heading())
                         .disabled(!canSave)
@@ -218,26 +215,23 @@ struct CategoryEditSheet: View {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         if let category {
-            category.name = trimmed
-            category.colorHex = colorHex
+            var updated = category
+            updated.name = trimmed
+            updated.colorHex = colorHex
+            appState.updateCategory(updated)
         } else {
-            context.insert(Category(
+            appState.insertCategory(Category(
                 name: trimmed,
                 colorHex: colorHex,
                 sortIndex: nextSortIndex(),
                 isCustom: true
             ))
         }
-        try? context.save()
         appState.refreshWidgetSnapshot()
         dismiss()
     }
 
     private func nextSortIndex() -> Int {
-        let descriptor = FetchDescriptor<Category>(
-            sortBy: [SortDescriptor(\.sortIndex, order: .reverse)]
-        )
-        let highest = (try? context.fetch(descriptor))?.first?.sortIndex ?? -1
-        return highest + 1
+        (appState.categories.map(\.sortIndex).max() ?? -1) + 1
     }
 }

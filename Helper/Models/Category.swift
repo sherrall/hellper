@@ -1,10 +1,9 @@
 import Foundation
-import SwiftData
 
 /// 生活类别（轮图扇区）。12 个默认类别首次启动种子写入，用户可增删改排序。
-@Model
-final class Category {
-    @Attribute(.unique) var id: UUID
+/// v1.1.0 起由 SwiftData @Model 迁移为纯 Codable struct（JSON 文件持久化）。
+struct Category: Codable, Identifiable {
+    var id: UUID
     var name: String
     var colorHex: String
     var sortIndex: Int

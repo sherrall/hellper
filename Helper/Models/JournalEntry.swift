@@ -1,14 +1,13 @@
 import Foundation
-import SwiftData
 
-/// 日记条目：文本 + 类型（gratitude/reflection/checkin）+ 情绪（MoodCategory id 数组，JSON Data 存储）。
-@Model
-final class JournalEntry {
-    @Attribute(.unique) var id: UUID
+/// 日记条目：文本 + 类型（gratitude/reflection/checkin）+ 情绪（MoodCategory id 数组）。
+/// v1.1.0 起由 SwiftData @Model 迁移为纯 Codable struct。
+struct JournalEntry: Codable, Identifiable {
+    var id: UUID
     var date: Date
     var text: String
     var type: String          // JournalEntryType.rawValue
-    var moodsData: Data       // [String]（MoodCategory.id）
+    var moods: [String]       // MoodCategory.id
 
     init(id: UUID = UUID(),
          date: Date,
@@ -19,19 +18,7 @@ final class JournalEntry {
         self.date = date
         self.text = text
         self.type = type
-        self.moodsData = (try? JSONEncoder().encode(moods)) ?? Data()
-    }
-
-    var moods: [String] {
-        get {
-            guard !moodsData.isEmpty,
-                  let moods = try? JSONDecoder().decode([String].self, from: moodsData)
-            else { return [] }
-            return moods
-        }
-        set {
-            moodsData = (try? JSONEncoder().encode(newValue)) ?? Data()
-        }
+        self.moods = moods
     }
 
     var entryType: JournalEntryType {

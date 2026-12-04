@@ -1,11 +1,13 @@
 import SwiftUI
-import SwiftData
 
 /// 日记页：按日期分组列表（mood emoji + 类型标签），右上角新增进入编辑器。
 struct JournalView: View {
-    @Environment(\.modelContext) private var context
-    @Query(sort: \JournalEntry.date, order: .reverse) private var entries: [JournalEntry]
+    @EnvironmentObject private var appState: AppState
     @State private var showEditor = false
+
+    private var entries: [JournalEntry] {
+        appState.journalEntries
+    }
 
     private struct DayGroup: Identifiable {
         let id: String
@@ -41,7 +43,7 @@ struct JournalView: View {
             .navigationTitle("Journal")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         showEditor = true
                     } label: {
@@ -142,9 +144,8 @@ struct JournalView: View {
 
     private func delete(entries groupEntries: [JournalEntry], at offsets: IndexSet) {
         for index in offsets {
-            context.delete(groupEntries[index])
+            appState.deleteJournalEntry(groupEntries[index])
         }
-        try? context.save()
     }
 }
 

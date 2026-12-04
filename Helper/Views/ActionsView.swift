@@ -1,16 +1,12 @@
 import SwiftUI
-import SwiftData
 
 /// 行动步骤页：按类别归组列表，goal 勾选完成，habit 每日打卡 + 连续天数。
 struct ActionsView: View {
-    @Environment(\.modelContext) private var context
-    @Environment(AppState.self) private var appState
-    @Query(sort: \Category.sortIndex) private var categories: [Category]
-    @Query(sort: \ActionStep.createdAt, order: .reverse) private var steps: [ActionStep]
+    @EnvironmentObject private var appState: AppState
     @State private var showAdd = false
 
     private var activeCategories: [Category] {
-        categories.filter { !$0.isArchived }
+        appState.categories.filter { !$0.isArchived }
     }
 
     private struct StepGroup: Identifiable {
@@ -23,13 +19,13 @@ struct ActionsView: View {
         var usedIDs = Set<String>()
         var groups: [StepGroup] = []
         for category in activeCategories {
-            let items = steps.filter { $0.categoryID == category.id.uuidString }
+            let items = appState.actionSteps.filter { $0.categoryID == category.id.uuidString }
             if !items.isEmpty {
                 groups.append(StepGroup(id: category.id.uuidString, category: category, items: items))
                 usedIDs.insert(category.id.uuidString)
             }
         }
-        let orphans = steps.filter { !usedIDs.contains($0.categoryID) }
+        let orphans = appState.actionSteps.filter { !usedIDs.contains($0.categoryID) }
         if !orphans.isEmpty {
             groups.append(StepGroup(id: "__other__", category: nil, items: orphans))
         }
@@ -38,19 +34,19 @@ struct ActionsView: View {
 
     private var todaySummary: (done: Int, total: Int) {
         let today = Date()
-        let done = steps.filter { step in
+        let done = appState.actionSteps.filter { step in
             switch step.stepType {
             case .goal: return step.isCompleted
             case .habit: return step.isDone(on: today)
             }
         }.count
-        return (done, steps.count)
+        return (done, appState.actionSteps.count)
     }
 
     var body: some View {
         NavigationStack {
             Group {
-                if steps.isEmpty {
+                if appState.actionSteps.isEmpty {
                     emptyState
                 } else {
                     stepList
@@ -60,7 +56,7 @@ struct ActionsView: View {
             .navigationTitle("Actions")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         showAdd = true
                     } label: {
@@ -146,13 +142,14 @@ struct ActionsView: View {
     // MARK: - Actions
 
     private func toggle(_ step: ActionStep) {
-        switch step.stepType {
+        var updated = step
+        switch updated.stepType {
         case .goal:
-            step.isCompleted.toggle()
+            updated.isCompleted.toggle()
         case .habit:
-            step.toggleDone(on: Date())
+            updated.toggleDone(on: Date())
         }
-        try? context.save()
+        appState.updateStep(updated)
         appState.refreshWidgetSnapshot()
     }
 }

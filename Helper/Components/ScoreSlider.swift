@@ -38,11 +38,11 @@ struct ScoreSlider: View {
                 .contentShape(Rectangle())
                 .gesture(dragGesture)
                 .background(
-                    // GeometryReader 实测轨道宽度（onGeometryChange 需 iOS 18，部署目标 17.0 故用此方案）
+                    // GeometryReader 实测轨道宽度（onGeometryChange 需 iOS 18，故用此方案）
                     GeometryReader { geo in
                         Color.clear
                             .onAppear { usableWidth = geo.size.width - thumbSize }
-                            .onChange(of: geo.size.width) { _, newWidth in
+                            .onChange(of: geo.size.width) { newWidth in
                                 usableWidth = newWidth - thumbSize
                             }
                     }

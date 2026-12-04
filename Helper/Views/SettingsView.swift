@@ -1,13 +1,20 @@
 import SwiftUI
-import SwiftData
 
 /// 设置页：复评提醒（开关 + 周期 + 时间）、导出 PDF、类别管理入口、关于页。
 struct SettingsView: View {
-    @Environment(\.modelContext) private var context
-    @Environment(AppState.self) private var appState
-    @Query(sort: \Category.sortIndex) private var categories: [Category]
-    @Query(sort: \Assessment.date, order: .reverse) private var assessments: [Assessment]
-    @Query(sort: \ActionStep.createdAt, order: .reverse) private var steps: [ActionStep]
+    @EnvironmentObject private var appState: AppState
+
+    private var categories: [Category] {
+        appState.categories
+    }
+
+    private var assessments: [Assessment] {
+        appState.assessments
+    }
+
+    private var steps: [ActionStep] {
+        appState.actionSteps
+    }
 
     @AppStorage("helper.remindersEnabled") private var remindersEnabled = false
     @AppStorage("helper.reminderFrequency") private var reminderFrequencyRaw = ReminderService.Frequency.weekly.rawValue
@@ -54,7 +61,7 @@ struct SettingsView: View {
     private var remindersSection: some View {
         Section("Reassessment reminders") {
             Toggle("Enable reminders", isOn: $remindersEnabled)
-                .onChange(of: remindersEnabled) { _, enabled in
+                .onChange(of: remindersEnabled) { enabled in
                     if enabled {
                         Task {
                             let granted = await ReminderService.requestAuthorization()
@@ -76,7 +83,7 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .onChange(of: reminderFrequencyRaw) { _, _ in
+                .onChange(of: reminderFrequencyRaw) { _ in
                     reschedule()
                 }
 
@@ -85,7 +92,7 @@ struct SettingsView: View {
                     selection: $reminderTime,
                     displayedComponents: .hourAndMinute
                 )
-                .onChange(of: reminderTime) { _, newValue in
+                .onChange(of: reminderTime) { newValue in
                     let components = Calendar.current.dateComponents([.hour, .minute], from: newValue)
                     reminderHour = components.hour ?? 9
                     reminderMinute = components.minute ?? 0

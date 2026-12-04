@@ -2,7 +2,7 @@ import Foundation
 import os
 
 /// 主 App 与 Widget Extension 之间通过 App Group 容器共享的 JSON 快照。
-/// 主 App 负责写入；Widget 只读本文件，扩展内不触碰 SwiftData。
+/// 主 App 负责写入；Widget 只读本文件，扩展内不触碰主 App 数据层。
 struct WidgetSnapshot: Codable {
     struct CategoryScore: Codable, Identifiable, Hashable {
         let name: String

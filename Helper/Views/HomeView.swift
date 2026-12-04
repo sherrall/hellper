@@ -1,20 +1,17 @@
 import SwiftUI
-import SwiftData
 
 /// 首页：大标题 + 大轮图 + 注意力区域卡片（最低分类别）+ 12 行图例 + Reassess 按钮。
 struct HomeView: View {
     @Binding var selectedTab: Int
-    @Environment(AppState.self) private var appState
-    @Query(sort: \Category.sortIndex) private var categories: [Category]
-    @Query(sort: \Assessment.date, order: .reverse) private var assessments: [Assessment]
+    @EnvironmentObject private var appState: AppState
     @State private var showWizard = false
 
     private var activeCategories: [Category] {
-        categories.filter { !$0.isArchived }
+        appState.categories.filter { !$0.isArchived }
     }
 
     private var latest: Assessment? {
-        assessments.first
+        appState.assessments.first
     }
 
     private var sectors: [WheelSector] {
@@ -52,7 +49,7 @@ struct HomeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .principal) { headerTitle } }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         selectedTab = 3
                     } label: {

@@ -1,17 +1,14 @@
 import SwiftUI
-import SwiftData
 
 /// 评估向导：逐题卡片 + ScoreSlider，完成后写入 Assessment 快照并刷新 Widget。
 struct AssessmentWizardView: View {
-    @Environment(\.modelContext) private var context
+    @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
-    @Environment(AppState.self) private var appState
-    @Query(sort: \Category.sortIndex) private var categories: [Category]
     @State private var values: [UUID: Double] = [:]
     @State private var index = 0
 
     private var ordered: [Category] {
-        categories.filter { !$0.isArchived }
+        appState.categories.filter { !$0.isArchived }
     }
 
     private var current: Category? {
@@ -69,7 +66,7 @@ struct AssessmentWizardView: View {
         .padding(AppSpacing.screenPadding)
         .background(Color.helperBg)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button {
                     dismiss()
                 } label: {
@@ -149,8 +146,7 @@ struct AssessmentWizardView: View {
             )
         }
         let assessment = Assessment(date: Date(), scores: entries)
-        context.insert(assessment)
-        try? context.save()
+        appState.insertAssessment(assessment)
         appState.refreshWidgetSnapshot()
         dismiss()
     }

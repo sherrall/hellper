@@ -1,19 +1,16 @@
 import SwiftUI
-import SwiftData
 
 /// 新增行动步骤：标题 + 类别 + 类型（Goal / Habit）。
 struct AddTaskSheet: View {
-    @Environment(\.modelContext) private var context
+    @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
-    @Environment(AppState.self) private var appState
-    @Query(sort: \Category.sortIndex) private var categories: [Category]
 
     @State private var title = ""
     @State private var categoryID: String?
     @State private var type: ActionStep.StepType = .goal
 
     private var activeCategories: [Category] {
-        categories.filter { !$0.isArchived }
+        appState.categories.filter { !$0.isArchived }
     }
 
     private var canSave: Bool {
@@ -61,10 +58,10 @@ struct AddTaskSheet: View {
             .navigationTitle("Add Task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Save") { save() }
                         .font(AppFont.heading())
                         .disabled(!canSave)
@@ -84,12 +81,11 @@ struct AddTaskSheet: View {
         guard !trimmed.isEmpty else { return }
         let targetCategoryID = categoryID ?? activeCategories.first?.id.uuidString
         guard let targetCategoryID else { return }
-        context.insert(ActionStep(
+        appState.insertStep(ActionStep(
             title: trimmed,
             categoryID: targetCategoryID,
             type: type.rawValue
         ))
-        try? context.save()
         appState.refreshWidgetSnapshot()
         dismiss()
     }

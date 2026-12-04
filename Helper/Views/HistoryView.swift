@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 import Charts
 
 /// 历史页：最近两次轮图对比 + 类别 delta + 平衡度趋势 + 按月分组的评估列表。
@@ -10,8 +9,15 @@ struct HistoryView: View {
         let balance: Double
     }
 
-    @Query(sort: \Category.sortIndex) private var categories: [Category]
-    @Query(sort: \Assessment.date, order: .reverse) private var assessments: [Assessment]
+    @EnvironmentObject private var appState: AppState
+
+    private var categories: [Category] {
+        appState.categories
+    }
+
+    private var assessments: [Assessment] {
+        appState.assessments
+    }
 
     private var activeCategories: [Category] {
         categories.filter { !$0.isArchived }
@@ -55,8 +61,9 @@ struct HistoryView: View {
             List {
                 if let comparison {
                     Section {
-                        comparisonCard(previous: comparison.previous, current: comparison.current)
-                            .padding(.horizontal, AppSpacing.screenPadding)
+                    comparisonCard(previous: comparison.previous, current: comparison.current)
+                        .padding(.horizontal, AppSpacing.screenPadding)
+                        .padding(.bottom, AppSpacing.l) // 替代 iOS 17-only listRowSpacing 的行间距模拟
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -66,6 +73,7 @@ struct HistoryView: View {
                     Section {
                         trendCard
                             .padding(.horizontal, AppSpacing.screenPadding)
+                            .padding(.bottom, AppSpacing.l)
                     }
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -75,6 +83,7 @@ struct HistoryView: View {
                     ForEach(monthGroups) { group in
                         monthGroupCard(group)
                             .padding(.horizontal, AppSpacing.screenPadding)
+                            .padding(.bottom, AppSpacing.l)
                     }
                     if assessments.isEmpty {
                         Text("No assessments yet.")
@@ -91,7 +100,6 @@ struct HistoryView: View {
                 .listRowInsets(EdgeInsets())
             }
             .listStyle(.plain)
-            .listRowSpacing(AppSpacing.l)
             .scrollContentBackground(.hidden)
             .background(Color.helperBg)
             .navigationTitle("History")

@@ -1,18 +1,17 @@
 import Foundation
 import AVFoundation
 import Speech
-import Observation
 
 /// 语音转文字服务：SFSpeechRecognizer + AVAudioEngine，实时回传部分识别结果。
 /// 权限拒绝 / 引擎失败时通过 lastErrorMessage 通知调用方降级为纯文本输入。
+/// v1.1.0 起由 @Observable 迁移为 ObservableObject（iOS 16 兼容）。
 @MainActor
-@Observable
-final class SpeechService {
+final class SpeechService: ObservableObject {
     /// 语音识别在当前设备上是否可用（决定 UI 是否隐藏麦克风按钮）。
     let isAvailable: Bool
 
-    var isRecording = false
-    var lastErrorMessage: String?
+    @Published var isRecording = false
+    @Published var lastErrorMessage: String?
 
     private let audioEngine = AVAudioEngine()
     private var speechRecognizer: SFSpeechRecognizer?
@@ -31,7 +30,9 @@ final class SpeechService {
 
     private func requestMicrophonePermission() async -> Bool {
         await withCheckedContinuation { continuation in
-            AVAudioApplication.requestRecordPermission { granted in
+            // AVAudioApplication.requestRecordPermission 需 iOS 17；iOS 16 用
+            // AVAudioSession 旧 API（已 deprecated 但正常工作）。
+            AVAudioSession.sharedInstance().requestRecordPermission { granted in
                 continuation.resume(returning: granted)
             }
         }

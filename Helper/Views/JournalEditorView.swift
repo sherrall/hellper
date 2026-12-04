@@ -1,15 +1,14 @@
 import SwiftUI
-import SwiftData
 
 /// 日记编辑器：文本输入 + 类型选择 + MoodPicker + 麦克风语音转文字（不可用时按钮隐藏）。
 struct JournalEditorView: View {
-    @Environment(\.modelContext) private var context
+    @EnvironmentObject private var appState: AppState
     @Environment(\.dismiss) private var dismiss
 
     @State private var text = ""
     @State private var type: JournalEntryType = .gratitude
     @State private var moods: Set<String> = []
-    @State private var speech = SpeechService()
+    @StateObject private var speech = SpeechService()
     @State private var liveTranscript = ""
     @State private var recordedFinalText = ""
 
@@ -60,13 +59,13 @@ struct JournalEditorView: View {
             .navigationTitle("New Entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         speech.stopRecording()
                         dismiss()
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Save") { save() }
                         .font(AppFont.heading())
                         .disabled(!canSave)
@@ -75,7 +74,7 @@ struct JournalEditorView: View {
             .onDisappear {
                 speech.stopRecording()
             }
-            .onChange(of: speech.isRecording) { _, isRecording in
+            .onChange(of: speech.isRecording) { isRecording in
                 if !isRecording && !liveTranscript.isEmpty {
                     appendTranscript()
                 }
@@ -147,13 +146,12 @@ struct JournalEditorView: View {
     private func save() {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        context.insert(JournalEntry(
+        appState.insertJournalEntry(JournalEntry(
             date: Date(),
             text: trimmed,
             type: type.rawValue,
             moods: Array(moods)
         ))
-        try? context.save()
         dismiss()
     }
 }

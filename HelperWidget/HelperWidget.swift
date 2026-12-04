@@ -2,7 +2,7 @@ import WidgetKit
 import SwiftUI
 
 /// 轮图 Widget：small = 迷你轮图 + 平衡分；medium = 轮图 + 今日未完成行动步骤（最多 3 条）。
-/// 数据来自 App Group 容器内的 JSON 快照（WidgetSnapshot），扩展内不触碰 SwiftData。
+/// 数据来自 App Group 容器内的 JSON 快照（WidgetSnapshot），扩展内不触碰主 App 数据层。
 struct HelperWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "com.sherrall.helper.wheel", provider: SnapshotProvider()) { entry in
@@ -55,7 +55,7 @@ struct WidgetEntryView: View {
                 smallContent
             }
         }
-        .containerBackground(for: .widget) { Color.helperBg }
+        .widgetBackground()
     }
 
     // MARK: Small
@@ -180,6 +180,24 @@ struct WidgetEntryView: View {
 }
 
 // MARK: - Helpers
+
+/// Widget 背景：iOS 17+ 用 containerBackground（系统要求），iOS 16 用自绘 background。
+/// iOS 16 Widget 必须自己画背景色，否则显示黑块。
+private struct WidgetBackgroundModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.containerBackground(for: .widget) { Color.helperBg }
+        } else {
+            content.background(Color.helperBg)
+        }
+    }
+}
+
+extension View {
+    fileprivate func widgetBackground() -> some View {
+        modifier(WidgetBackgroundModifier())
+    }
+}
 
 extension WidgetSnapshot.StepItem {
     var stepTypeLabel: String {
