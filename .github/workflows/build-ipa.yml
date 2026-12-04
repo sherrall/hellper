@@ -15,6 +15,7 @@ jobs:
         run: |
           set -o pipefail
           chmod +x build_ipa.sh
+          mkdir -p build
           ./build_ipa.sh 2>&1 | tee build/build-full.log
       - name: Upload build log (always)
         if: always()
