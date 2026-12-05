@@ -19,6 +19,8 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     static let selectable: [AppLanguage] = [.en, .zhHans, .ptBR]
 
     /// 选项显示名：三种语言始终以自身母语展示（不翻译）；「跟随系统」随当前语言翻译。
+    /// @MainActor：读取 L10n.shared（MainActor 隔离），调用方均为 SwiftUI 视图（MainActor）。
+    @MainActor
     var displayName: String {
         switch self {
         case .system: return L10n.shared.t("System")
@@ -112,12 +114,12 @@ final class L10n: ObservableObject {
             return name
         case .system:
             switch AppLanguage.systemLanguage {
-            case .zhHans: return zhHansCategoryNames[name] ?? name
-            case .ptBR: return ptBRCategoryNames[name] ?? name
+            case .zhHans: return Self.zhHansCategoryNames[name] ?? name
+            case .ptBR: return Self.ptBRCategoryNames[name] ?? name
             case .system, .en: return name
             }
-        case .zhHans: return zhHansCategoryNames[name] ?? name
-        case .ptBR: return ptBRCategoryNames[name] ?? name
+        case .zhHans: return Self.zhHansCategoryNames[name] ?? name
+        case .ptBR: return Self.ptBRCategoryNames[name] ?? name
         }
     }
 
@@ -179,7 +181,7 @@ final class L10n: ObservableObject {
         "Name": "名称",
         "Category name": "类别名称",
         "Category": "类别",
-        "No categories available.": "暂无可用类别。"
+        "No categories available.": "暂无可用类别。",
         "Color": "颜色",
         "Color %@": "颜色 %@",
 
@@ -297,7 +299,7 @@ final class L10n: ObservableObject {
         "Name": "Nome",
         "Category name": "Nome da categoria",
         "Category": "Categoria",
-        "No categories available.": "Não há categorias disponíveis."
+        "No categories available.": "Não há categorias disponíveis.",
         "Color": "Cor",
         "Color %@": "Cor %@",
 
