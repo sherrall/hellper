@@ -1,20 +1,10 @@
 import SwiftUI
 
-/// 设置页：复评提醒（开关 + 周期 + 时间）、导出 PDF、类别管理入口、关于页。
+/// 设置页（v2 手册）：Language 行（选择对话框：English / 简体中文 / Português (Brasil)）
+/// + 复评提醒（周/月）+ PDF 导出 + 关于页。切换语言即时生效，@AppStorage 持久化。
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
-
-    private var categories: [Category] {
-        appState.categories
-    }
-
-    private var assessments: [Assessment] {
-        appState.assessments
-    }
-
-    private var steps: [ActionStep] {
-        appState.actionSteps
-    }
+    @EnvironmentObject private var l10n: L10n
 
     @AppStorage("helper.remindersEnabled") private var remindersEnabled = false
     @AppStorage("helper.reminderFrequency") private var reminderFrequencyRaw = ReminderService.Frequency.weekly.rawValue
@@ -28,6 +18,7 @@ struct SettingsView: View {
         return Calendar.current.date(from: components) ?? Date()
     }()
 
+    @State private var showLanguageDialog = false
     @State private var pdfURL: URL?
     @State private var showShareSheet = false
     @State private var pdfError: String?
@@ -38,29 +29,69 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                remindersSection
-                dataSection
-                aboutSection
+        Form {
+            languageSection
+            remindersSection
+            dataSection
+            aboutSection
+        }
+        .scrollContentBackground(.hidden)
+        .background(Color.helperBg)
+        .navigationTitle(l10n.t("Settings"))
+        .navigationBarTitleDisplayMode(.large)
+        .sheet(isPresented: $showShareSheet) {
+            if let pdfURL {
+                ShareLinkView(pdfURL: pdfURL)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.helperBg)
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.large)
-            .sheet(isPresented: $showShareSheet) {
-                if let pdfURL {
-                    ShareLinkView(pdfURL: pdfURL)
+        }
+        .confirmationDialog(
+            l10n.t("Language"),
+            isPresented: $showLanguageDialog,
+            titleVisibility: .visible
+        ) {
+            ForEach(AppLanguage.selectable) { option in
+                Button(option.displayName) {
+                    setLanguage(option)
+                }
+            }
+            Button(l10n.t("Cancel"), role: .cancel) {}
+        } message: {
+            Text(l10n.t("Choose the app display language."))
+        }
+    }
+
+    // MARK: - Language
+
+    private var languageSection: some View {
+        Section {
+            Button {
+                showLanguageDialog = true
+            } label: {
+                HStack {
+                    Text(l10n.t("Language"))
+                        .foregroundStyle(Color.helperTextPrimary)
+                    Spacer()
+                    Text(l10n.language.displayName)
+                        .foregroundStyle(Color.helperTextSecondary)
+                    Image(systemName: "chevron.right")
+                        .font(AppFont.micro())
+                        .foregroundStyle(Color.helperTextTertiary)
                 }
             }
         }
     }
 
+    /// 切换语言：L10n 持久化并触发全量视图刷新；Widget 快照按新语言重写类别名。
+    private func setLanguage(_ option: AppLanguage) {
+        l10n.set(option)
+        appState.refreshWidgetSnapshot()
+    }
+
     // MARK: - Reminders
 
     private var remindersSection: some View {
-        Section("Reassessment reminders") {
-            Toggle("Enable reminders", isOn: $remindersEnabled)
+        Section(l10n.t("Reassessment reminders")) {
+            Toggle(l10n.t("Enable reminders"), isOn: $remindersEnabled)
                 .onChange(of: remindersEnabled) { enabled in
                     if enabled {
                         Task {
@@ -77,9 +108,9 @@ struct SettingsView: View {
                 }
 
             if remindersEnabled {
-                Picker("Frequency", selection: $reminderFrequencyRaw) {
+                Picker(l10n.t("Frequency"), selection: $reminderFrequencyRaw) {
                     ForEach(ReminderService.Frequency.allCases) { value in
-                        Text(value.label).tag(value.rawValue)
+                        Text(value.label(l10n)).tag(value.rawValue)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -88,7 +119,7 @@ struct SettingsView: View {
                 }
 
                 DatePicker(
-                    "Time",
+                    l10n.t("Time"),
                     selection: $reminderTime,
                     displayedComponents: .hourAndMinute
                 )
@@ -109,9 +140,9 @@ struct SettingsView: View {
     private var subtitle: String {
         switch frequency {
         case .weekly:
-            return "Reminds every Monday at \(AppDateFormatter.time.string(from: reminderTime))."
+            return l10n.tf("Reminds every Monday at %@.", AppDateFormatter.time.string(from: reminderTime))
         case .monthly:
-            return "Reminds on the 1st of each month at \(AppDateFormatter.time.string(from: reminderTime))."
+            return l10n.tf("Reminds on the 1st of each month at %@.", AppDateFormatter.time.string(from: reminderTime))
         }
     }
 
@@ -126,23 +157,17 @@ struct SettingsView: View {
     // MARK: - Data
 
     private var dataSection: some View {
-        Section("Data") {
-            NavigationLink {
-                CategoryManageView()
-            } label: {
-                Label("Category management", systemImage: "square.grid.3x3")
-            }
-
+        Section(l10n.t("Data")) {
             Button {
                 Task { await exportPDF() }
             } label: {
                 if isExportingPDF {
                     HStack(spacing: AppSpacing.s) {
                         ProgressView()
-                        Text("Generating report…")
+                        Text(l10n.t("Generating report…"))
                     }
                 } else {
-                    Label("Export PDF report", systemImage: "doc.richtext")
+                    Label(l10n.t("Export PDF report"), systemImage: "doc.richtext")
                 }
             }
             .disabled(isExportingPDF)
@@ -154,82 +179,47 @@ struct SettingsView: View {
         }
     }
 
-    private var aboutSection: some View {
-        Section("About") {
-            NavigationLink {
-                AboutView()
-            } label: {
-                Label("About Helper", systemImage: "info.circle")
-            }
-        }
-    }
-
-    // MARK: - PDF Export
-
     private func exportPDF() async {
         pdfError = nil
         isExportingPDF = true
         defer { isExportingPDF = false }
 
-        let activeCategories = categories.filter { !$0.isArchived }
-        let latest = assessments.first
-        let sectors = activeCategories.map { category in
+        let latest = appState.assessments.first
+        let sectors = appState.categories.map { category in
             WheelSector(
                 id: category.id.uuidString,
-                name: category.name,
+                name: category.displayName,
                 colorHex: category.colorHex,
                 score: latest?.score(for: category.id) ?? 0
             )
         }
-        let trend = assessments.reversed().map { assessment in
+        let trend = appState.assessments.reversed().map { assessment in
             PDFReportService.TrendPoint(date: assessment.date, balance: assessment.balanceScore)
         }
-        let today = Date()
-        let done = steps.filter { step in
-            switch step.stepType {
-            case .goal: return step.isCompleted
-            case .habit: return step.isDone(on: today)
-            }
-        }.count
+        let stepsTotal = appState.actionSteps.count
+        let stepsDone = appState.actionSteps.filter(\.isDone).count
 
         guard let url = await PDFReportService.generate(
             sectors: sectors,
             trend: trend,
-            stepsTotal: steps.count,
-            stepsDone: done
+            stepsTotal: stepsTotal,
+            stepsDone: stepsDone,
+            reflection: latest?.note ?? ""
         ) else {
-            pdfError = "Could not generate the PDF report."
+            pdfError = l10n.t("Could not generate the PDF report.")
             return
         }
         pdfURL = url
         showShareSheet = true
     }
-}
 
-/// PDF 分享容器视图。
-private struct ShareLinkView: View {
-    let pdfURL: URL
+    // MARK: - About
 
-    var body: some View {
-        VStack(spacing: AppSpacing.l) {
-            Image(systemName: "doc.richtext.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(Color.helperPrimary)
-            Text("Your report is ready")
-                .font(AppFont.heading())
-                .foregroundStyle(Color.helperTextPrimary)
-            ShareLink(item: pdfURL) {
-                Label("Share PDF", systemImage: "square.and.arrow.up")
-                    .font(AppFont.heading())
-                    .foregroundStyle(Color.white)
-                    .padding(.horizontal, AppSpacing.xl)
-                    .frame(height: 48)
-                    .background(Color.helperPrimary)
-                    .clipShape(Capsule())
+    private var aboutSection: some View {
+        Section(l10n.t("About")) {
+            NavigationLink(value: HomeDestination.about) {
+                Label(l10n.t("About whelper"), systemImage: "info.circle")
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.helperBg)
-        .presentationDetents([.medium])
     }
 }

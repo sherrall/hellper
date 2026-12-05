@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// 关于页：版本信息与隐私声明。
+/// 关于页：版本信息与隐私声明（产品名 whelper）。
 struct AboutView: View {
+    @EnvironmentObject private var l10n: L10n
+
     private var version: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.0.0"
     }
 
     private var build: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "3"
     }
 
     var body: some View {
@@ -24,10 +26,10 @@ struct AboutView: View {
                 .padding(.top, AppSpacing.xxl)
 
                 VStack(spacing: AppSpacing.s) {
-                    Text("Helper")
+                    Text("whelper")
                         .font(AppFont.title())
                         .foregroundStyle(Color.helperTextPrimary)
-                    Text("Version \(version) (Build \(build))")
+                    Text(l10n.tf("Version %@ (Build %@)", version, build))
                         .font(AppFont.callout())
                         .foregroundStyle(Color.helperTextSecondary)
                         .monospacedDigit()
@@ -35,7 +37,7 @@ struct AboutView: View {
 
                 VStack(spacing: AppSpacing.m) {
                     Label {
-                        Text("All features are free. No subscriptions, no in-app purchases.")
+                        Text(l10n.t("All features are free. No subscriptions, no in-app purchases."))
                             .font(AppFont.callout())
                             .foregroundStyle(Color.helperTextSecondary)
                     } icon: {
@@ -43,7 +45,7 @@ struct AboutView: View {
                             .foregroundStyle(Color.helperSuccess)
                     }
                     Label {
-                        Text("Your journals and scores stay on your device.")
+                        Text(l10n.t("Your scores and reflections stay on your device."))
                             .font(AppFont.callout())
                             .foregroundStyle(Color.helperTextSecondary)
                     } icon: {
@@ -60,7 +62,7 @@ struct AboutView: View {
             .padding(AppSpacing.screenPadding)
         }
         .background(Color.helperBg)
-        .navigationTitle("About")
+        .navigationTitle(l10n.t("About"))
         .navigationBarTitleDisplayMode(.large)
     }
 }

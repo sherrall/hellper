@@ -1,286 +1,285 @@
 import SwiftUI
 import Charts
 
-/// 历史页：最近两次轮图对比 + 类别 delta + 平衡度趋势 + 按月分组的评估列表。
+/// 历史页（v2 手册页面 D）：四统计数字横排 + 平衡度折线图 + 历史轮次列表（缩略轮图 + 日期，点开详情，左滑删除）。
 struct HistoryView: View {
+    @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var l10n: L10n
+
     private struct BalancePoint: Identifiable {
         let id = UUID()
         let date: Date
         let balance: Double
     }
 
-    @EnvironmentObject private var appState: AppState
-
-    private var categories: [Category] {
-        appState.categories
-    }
-
     private var assessments: [Assessment] {
         appState.assessments
     }
 
-    private var activeCategories: [Category] {
-        categories.filter { !$0.isArchived }
-    }
-
-    private var comparison: (previous: Assessment, current: Assessment)? {
-        guard assessments.count >= 2 else { return nil }
-        return (assessments[1], assessments[0])
-    }
-
+    /// 折线数据：按时间正序。
     private var balancePoints: [BalancePoint] {
         assessments.reversed().map { assessment in
             BalancePoint(date: assessment.date, balance: assessment.balanceScore)
         }
     }
 
-    private struct MonthGroup: Identifiable {
-        let id: String
-        let title: String
-        let items: [Assessment]
-    }
-
-    private var monthGroups: [MonthGroup] {
-        var order: [String] = []
-        var buckets: [String: [Assessment]] = [:]
-        for assessment in assessments {
-            let key = AppDateFormatter.keyMonth.string(from: assessment.date)
-            if buckets[key] == nil { order.append(key) }
-            buckets[key, default: []].append(assessment)
-        }
-        return order.map { key in
-            let items = buckets[key] ?? []
-            let title = AppDateFormatter.monthYear.string(from: items.first?.date ?? Date())
-            return MonthGroup(id: key, title: title, items: items)
-        }
+    /// 四统计：Last record / Maximum / Minimum / Average。
+    private var statistics: (last: Double, max: Double, min: Double, average: Double)? {
+        guard let first = assessments.first else { return nil }
+        let values = assessments.map(\.balanceScore)
+        return (
+            last: first.balanceScore,
+            max: values.max() ?? 0,
+            min: values.min() ?? 0,
+            average: values.reduce(0, +) / Double(values.count)
+        )
     }
 
     var body: some View {
-        NavigationStack {
-            // List 惰性渲染，替代 ScrollView+VStack 全量构建（评估记录多时滚动开销线性增长）
-            List {
-                if let comparison {
-                    Section {
-                    comparisonCard(previous: comparison.previous, current: comparison.current)
-                        .padding(.horizontal, AppSpacing.screenPadding)
-                        .padding(.bottom, AppSpacing.l) // 替代 iOS 17-only listRowSpacing 的行间距模拟
-                    }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-                if balancePoints.count >= 2 {
-                    Section {
-                        trendCard
-                            .padding(.horizontal, AppSpacing.screenPadding)
-                            .padding(.bottom, AppSpacing.l)
-                    }
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-                }
-                Section {
-                    ForEach(monthGroups) { group in
-                        monthGroupCard(group)
-                            .padding(.horizontal, AppSpacing.screenPadding)
-                            .padding(.bottom, AppSpacing.l)
-                    }
-                    if assessments.isEmpty {
-                        Text("No assessments yet.")
-                            .font(AppFont.callout())
-                            .foregroundStyle(Color.helperTextSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(AppSpacing.xl)
-                            .helperCardStyle()
-                            .padding(.horizontal, AppSpacing.screenPadding)
-                    }
-                }
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+        Group {
+            if assessments.isEmpty {
+                emptyState
+            } else {
+                contentList
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .background(Color.helperBg)
-            .navigationTitle("History")
-            .navigationBarTitleDisplayMode(.large)
         }
+        .background(Color.helperBg)
+        .navigationTitle(l10n.t("History"))
+        .navigationBarTitleDisplayMode(.large)
     }
 
-    // MARK: - Comparison
+    // MARK: - Content
 
-    private func comparisonCard(previous: Assessment, current: Assessment) -> some View {
-        VStack(spacing: AppSpacing.m) {
-            Text("Latest comparison")
-                .font(AppFont.heading())
-                .foregroundStyle(Color.helperTextPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            HStack(spacing: AppSpacing.m) {
-                miniWheel(assessment: previous, caption: AppDateFormatter.day.string(from: previous.date))
-                Divider()
-                    .frame(height: 120)
-                miniWheel(assessment: current, caption: AppDateFormatter.day.string(from: current.date))
+    private var contentList: some View {
+        List {
+            Section {
+                if let statistics {
+                    statisticsRow(statistics)
+                        .padding(.horizontal, AppSpacing.screenPadding)
+                        .padding(.bottom, AppSpacing.l)
+                }
+                trendCard
+                    .padding(.horizontal, AppSpacing.screenPadding)
+                    .padding(.bottom, AppSpacing.l)
             }
-            .frame(maxWidth: .infinity)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
 
-            VStack(spacing: 0) {
-                ForEach(Array(activeCategories.enumerated()), id: \.element.id) { index, category in
-                    if let previousScore = previous.score(for: category.id),
-                       let currentScore = current.score(for: category.id) {
-                        DeltaRow(
-                            name: category.name,
-                            color: Color(hex: category.colorHex),
-                            previous: previousScore,
-                            current: currentScore
-                        )
-                        if index < activeCategories.count - 1 {
-                            Divider()
-                                .background(Color.helperSeparator)
-                                .padding(.leading, 44)
+            Section {
+                ForEach(assessments) { assessment in
+                    NavigationLink(value: HistoryDestination.detail(assessment.id)) {
+                        assessmentRow(assessment)
+                    }
+                    .listRowSeparator(.hidden)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            appState.deleteAssessment(assessment)
+                        } label: {
+                            Label(l10n.t("Delete"), systemImage: "trash")
                         }
                     }
                 }
             }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(
+                top: AppSpacing.xs,
+                leading: AppSpacing.screenPadding,
+                bottom: AppSpacing.xs,
+                trailing: AppSpacing.screenPadding
+            ))
         }
-        .padding(AppSpacing.l)
-        .helperCardStyle()
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .navigationDestination(for: HistoryDestination.self) { destination in
+            if case .detail(let id) = destination, let assessment = assessments.first(where: { $0.id == id }) {
+                AssessmentDetailView(assessment: assessment)
+            }
+        }
     }
 
-    private func miniWheel(assessment: Assessment, caption: String) -> some View {
-        VStack(spacing: AppSpacing.s) {
-            WheelChartView(
-                sectors: activeCategories.map { category in
-                    WheelSector(
-                        id: category.id.uuidString,
-                        name: category.name,
-                        colorHex: category.colorHex,
-                        score: assessment.score(for: category.id) ?? 0
-                    )
-                },
-                showGuideRings: false
-            )
-            .frame(width: 130, height: 130)
-            Text(caption)
-                .font(AppFont.caption())
-                .foregroundStyle(Color.helperTextSecondary)
-            Text(String(format: "%.1f", assessment.balanceScore))
-                .font(AppFont.numeric(16))
-                .foregroundStyle(Color.helperTextPrimary)
-                .monospacedDigit()
+    // MARK: - Statistics
+
+    private func statisticsRow(_ stats: (last: Double, max: Double, min: Double, average: Double)) -> some View {
+        HStack(alignment: .top, spacing: AppSpacing.m) {
+            statCell(label: l10n.t("Last record"), value: stats.last)
+            statCell(label: l10n.t("Maximum"), value: stats.max)
+            statCell(label: l10n.t("Minimum"), value: stats.min)
+            statCell(label: l10n.t("Average"), value: stats.average)
         }
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Trend
-
-    private var trendCard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.s) {
-            Text("Balance over time")
-                .font(AppFont.heading())
+    private func statCell(label: String, value: Double) -> some View {
+        VStack(spacing: AppSpacing.xs) {
+            Text(String(format: "%.1f", value))
+                .font(AppFont.numeric(24))
                 .foregroundStyle(Color.helperTextPrimary)
-            Chart(balancePoints) { point in
-                LineMark(x: .value("Date", point.date), y: .value("Balance", point.balance))
-                    .foregroundStyle(Color.helperPrimary)
-                    .interpolationMethod(.catmullRom)
-                PointMark(x: .value("Date", point.date), y: .value("Balance", point.balance))
-                    .foregroundStyle(Color.helperPrimary)
-            }
-            .chartYScale(domain: 0...10)
-            .frame(height: 160)
+                .monospacedDigit()
+            Text(label)
+                .font(AppFont.micro(11))
+                .foregroundStyle(Color.helperTextSecondary)
+                .multilineTextAlignment(.center)
         }
-        .padding(AppSpacing.l)
-        .helperCardStyle()
+        .frame(maxWidth: .infinity)
     }
 
-    // MARK: - Month List
+    // MARK: - Trend（折线图：珊瑚粉 2pt + 实心点 6pt，Y 轴 1-10，X 轴月份）
 
-    /// 单个月份分组卡片：月份标题 + 组内评估行（行内已合并 Divider）。
-    private func monthGroupCard(_ group: MonthGroup) -> some View {
-        VStack(spacing: 0) {
-            Text(group.title)
-                .font(AppFont.heading(15))
-                .foregroundStyle(Color.helperTextSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, AppSpacing.s)
-
-            ForEach(Array(group.items.enumerated()), id: \.element.id) { index, assessment in
-                assessmentRow(assessment)
-                if index < group.items.count - 1 {
-                    Divider()
-                        .background(Color.helperSeparator)
-                        .padding(.leading, 44)
-                }
+    private var trendCard: some View {
+        Chart(balancePoints) { point in
+            LineMark(x: .value("Date", point.date), y: .value("Balance", point.balance))
+                .foregroundStyle(Color.helperPrimary)
+                .lineStyle(StrokeStyle(lineWidth: 2))
+            PointMark(x: .value("Date", point.date), y: .value("Balance", point.balance))
+                .foregroundStyle(Color.helperPrimary)
+                .symbolSize(36)   // 实心点 6pt
+        }
+        .chartYScale(domain: 1...10)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .month)) { _ in
+                AxisValueLabel(format: .dateTime.month(.abbreviated))
+                    .font(AppFont.micro(10))
+                    .foregroundStyle(Color.helperTextSecondary)
             }
         }
+        .chartYAxis {
+            AxisMarks(position: .leading) { _ in
+                AxisGridLine()
+                    .foregroundStyle(Color.helperSeparator)
+                AxisValueLabel()
+                    .font(AppFont.micro(10))
+                    .foregroundStyle(Color.helperTextSecondary)
+            }
+        }
+        .frame(height: 200)
         .padding(AppSpacing.m)
         .helperCardStyle()
     }
 
+    // MARK: - Rows
+
+    /// 历史轮次行：轮图缩略（小号 WheelChartView 复用）+ 日期。
     private func assessmentRow(_ assessment: Assessment) -> some View {
-        HStack(spacing: AppSpacing.s) {
-            Circle()
-                .fill(Color.helperPrimary.opacity(0.7))
-                .frame(width: 12, height: 12)
-            Text(AppDateFormatter.day.string(from: assessment.date))
-                .font(AppFont.body())
-                .foregroundStyle(Color.helperTextPrimary)
-            Spacer()
-            Text(String(format: "%.1f", assessment.balanceScore))
-                .font(AppFont.callout())
-                .foregroundStyle(Color.helperTextSecondary)
-                .monospacedDigit()
+        HStack(spacing: AppSpacing.m) {
+            WheelChartView(
+                sectors: appState.categories.map { category in
+                    WheelSector(
+                        id: category.id.uuidString,
+                        name: category.displayName,
+                        colorHex: category.colorHex,
+                        score: assessment.score(for: category.id) ?? 0
+                    )
+                },
+                showGrid: false,
+                isInteractive: false
+            )
+            .frame(width: 56, height: 56)
+
+            VStack(alignment: .leading, spacing: AppSpacing.xs) {
+                Text(AppDateFormatter.day.string(from: assessment.date))
+                    .font(AppFont.body())
+                    .foregroundStyle(Color.helperTextPrimary)
+                Text(l10n.tf("Balance: %.1f / 10", assessment.balanceScore))
+                    .font(AppFont.callout())
+                    .foregroundStyle(Color.helperTextSecondary)
+                    .monospacedDigit()
+            }
+            Spacer(minLength: 0)
         }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
+        .padding(.vertical, AppSpacing.s)
+        .padding(.horizontal, AppSpacing.m)
+        .helperCardStyle()
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Empty
+
+    private var emptyState: some View {
+        VStack(spacing: AppSpacing.m) {
+            Image(systemName: "clock.arrow.circlepath")
+                .font(.system(size: 44))
+                .foregroundStyle(Color.helperTextTertiary)
+            Text(l10n.t("No assessments yet."))
+                .font(AppFont.heading())
+                .foregroundStyle(Color.helperTextPrimary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-/// 单行 delta：名称 + 分数迁移 + 升降徽章（绿升红降）。
-private struct DeltaRow: View {
-    let name: String
-    let color: Color
-    let previous: Double
-    let current: Double
+/// HistoryView 内部路由（评估详情页）。
+private enum HistoryDestination: Hashable {
+    case detail(UUID)
+}
 
-    private var delta: Double { current - previous }
+/// 单次评估详情：全尺寸轮图 + 类别分数列表 + 反思备注。
+struct AssessmentDetailView: View {
+    @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var l10n: L10n
+    let assessment: Assessment
 
     var body: some View {
-        HStack(spacing: AppSpacing.s) {
-            Circle()
-                .fill(color)
-                .frame(width: 12, height: 12)
-            Text(name)
-                .font(AppFont.body())
-                .foregroundStyle(Color.helperTextPrimary)
-                .lineLimit(1)
-            Spacer(minLength: AppSpacing.s)
-            Text("\(format(previous)) → \(format(current))")
-                .font(AppFont.callout())
-                .foregroundStyle(Color.helperTextSecondary)
-                .monospacedDigit()
-            Text(deltaBadgeText)
-                .font(AppFont.micro())
-                .foregroundStyle(delta >= 0 ? Color.helperSuccess : Color.helperDanger)
-                .padding(.horizontal, AppSpacing.s)
-                .padding(.vertical, 2)
-                .background(
-                    (delta >= 0 ? Color.helperSuccess : Color.helperDanger).opacity(0.12)
+        ScrollView {
+            VStack(spacing: AppSpacing.l) {
+                WheelChartView(
+                    sectors: appState.categories.map { category in
+                        WheelSector(
+                            id: category.id.uuidString,
+                            name: category.displayName,
+                            colorHex: category.colorHex,
+                            score: assessment.score(for: category.id) ?? 0
+                        )
+                    }
                 )
-                .clipShape(Capsule())
+                .frame(height: 300)
+
+                Text(AppDateFormatter.full.string(from: assessment.date))
+                    .font(AppFont.callout())
+                    .foregroundStyle(Color.helperTextSecondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+
+                VStack(spacing: 0) {
+                    ForEach(Array(appState.categories.enumerated()), id: \.element.id) { index, category in
+                        LegendRow(
+                            name: category.displayName,
+                            colorHex: category.colorHex,
+                            detail: formatScore(assessment.score(for: category.id) ?? 0)
+                        )
+                        if index < appState.categories.count - 1 {
+                            Divider()
+                                .background(Color.helperSeparator)
+                                .padding(.leading, 38)
+                        }
+                    }
+                }
+                .padding(AppSpacing.m)
+                .helperCardStyle()
+
+                if !assessment.note.isEmpty {
+                    VStack(alignment: .leading, spacing: AppSpacing.s) {
+                        Text(l10n.t("Any thoughts or reflections?"))
+                            .font(AppFont.heading(15))
+                            .foregroundStyle(Color.helperTextPrimary)
+                        Text(assessment.note)
+                            .font(AppFont.body(14))
+                            .foregroundStyle(Color.helperTextPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(AppSpacing.l)
+                    .helperCardStyle()
+                }
+            }
+            .padding(.horizontal, AppSpacing.screenPadding)
+            .padding(.vertical, AppSpacing.m)
         }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .background(Color.helperBg)
+        .navigationTitle(l10n.t("Assessment"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var deltaBadgeText: String {
-        let rounded = Int(delta.rounded())
-        return rounded >= 0 ? "+\(rounded)" : "\(rounded)"
-    }
-
-    private func format(_ value: Double) -> String {
-        value == value.rounded() ? "\(Int(value))" : String(format: "%.1f", value)
+    private func formatScore(_ score: Double) -> String {
+        score == score.rounded() ? "\(Int(score))" : String(format: "%.1f", score)
     }
 }

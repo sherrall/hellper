@@ -3,6 +3,7 @@ import os
 
 /// 主 App 与 Widget Extension 之间通过 App Group 容器共享的 JSON 快照。
 /// 主 App 负责写入；Widget 只读本文件，扩展内不触碰主 App 数据层。
+/// v2.0.0：StepItem 移除 type 字段（goal/habit 区分已删）；类别名为写入时已翻译的显示名。
 struct WidgetSnapshot: Codable {
     struct CategoryScore: Codable, Identifiable, Hashable {
         let name: String
@@ -17,7 +18,26 @@ struct WidgetSnapshot: Codable {
         let title: String
         let categoryName: String
         let categoryColorHex: String
-        let type: String   // "goal" | "habit"
+
+        enum CodingKeys: String, CodingKey {
+            case id, title, categoryName, categoryColorHex, type
+        }
+
+        init(id: String, title: String, categoryName: String, categoryColorHex: String) {
+            self.id = id
+            self.title = title
+            self.categoryName = categoryName
+            self.categoryColorHex = categoryColorHex
+        }
+
+        /// 旧快照 JSON 带 type 键：解码时自然忽略。
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            id = try container.decode(String.self, forKey: .id)
+            title = try container.decode(String.self, forKey: .title)
+            categoryName = try container.decode(String.self, forKey: .categoryName)
+            categoryColorHex = try container.decode(String.self, forKey: .categoryColorHex)
+        }
     }
 
     let generatedAt: Date
@@ -83,27 +103,28 @@ struct WidgetSnapshot: Codable {
 
     // MARK: - Placeholder（Widget 首次渲染/无快照时使用）
 
+    /// v2 手册分值 [2,10,2,7,4,9,8,10,5,2,3,5]，类别名/色板按手册新配置。
     static let sample = WidgetSnapshot(
         generatedAt: Date(),
-        balanceScore: 6.4,
+        balanceScore: 5.6,   // 手册分值 [2,10,2,7,4,9,8,10,5,2,3,5] 均值 = 67/12 ≈ 5.6
         categories: [
-            .init(name: "Health and well-being", colorHex: "22C55E", score: 7),
-            .init(name: "Knowledge", colorHex: "3B82F6", score: 6),
-            .init(name: "Emotional balance", colorHex: "8B5CF6", score: 5),
-            .init(name: "Career and work", colorHex: "0EA5E9", score: 8),
-            .init(name: "Social contribution", colorHex: "14B8A6", score: 4),
-            .init(name: "Finances", colorHex: "F59E0B", score: 6),
-            .init(name: "Friendship and family", colorHex: "EC4899", score: 7),
-            .init(name: "Affection and love", colorHex: "EF4444", score: 5),
-            .init(name: "Social life", colorHex: "F97316", score: 6),
-            .init(name: "Hobbies and fun", colorHex: "6366F1", score: 5),
-            .init(name: "Achievement and happiness", colorHex: "78716C", score: 7),
-            .init(name: "Spirituality", colorHex: "64748B", score: 6)
+            .init(name: "Health and well-being", colorHex: "F2637A", score: 2),
+            .init(name: "Knowledge", colorHex: "FFA65C", score: 10),
+            .init(name: "Emotional balance", colorHex: "FFB75E", score: 2),
+            .init(name: "Career and work", colorHex: "FFDE4D", score: 7),
+            .init(name: "Social contribution", colorHex: "E6E84F", score: 4),
+            .init(name: "Finances", colorHex: "B8E790", score: 9),
+            .init(name: "Friendship and family", colorHex: "37D2A4", score: 8),
+            .init(name: "Affection and love", colorHex: "54E1DE", score: 10),
+            .init(name: "Social life", colorHex: "2FC6D4", score: 5),
+            .init(name: "Hobbies and fun", colorHex: "8B7FD4", score: 2),
+            .init(name: "Achievement and happiness", colorHex: "B549C4", score: 3),
+            .init(name: "Spirituality", colorHex: "F58FA8", score: 5)
         ],
         todaySteps: [
-            .init(id: "sample-1", title: "Walk 30 minutes", categoryName: "Health and well-being", categoryColorHex: "22C55E", type: "habit"),
-            .init(id: "sample-2", title: "Read 20 pages", categoryName: "Knowledge", categoryColorHex: "3B82F6", type: "habit"),
-            .init(id: "sample-3", title: "Finish quarterly plan", categoryName: "Career and work", categoryColorHex: "0EA5E9", type: "goal")
+            .init(id: "sample-1", title: "Go for a 20-min walk", categoryName: "Health and well-being", categoryColorHex: "F2637A"),
+            .init(id: "sample-2", title: "Read 20 pages", categoryName: "Knowledge", categoryColorHex: "FFA65C"),
+            .init(id: "sample-3", title: "Update LinkedIn profile", categoryName: "Career and work", categoryColorHex: "FFDE4D")
         ]
     )
 }

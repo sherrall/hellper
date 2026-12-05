@@ -1,4 +1,6 @@
 import SwiftUI
+import StoreKit
+import UIKit
 
 /// 数组安全下标。
 extension Array {
@@ -55,16 +57,27 @@ enum AppDateFormatter {
     }()
 }
 
-/// Category → MoodCategory 桥接：复用 LegendRow 等已有组件渲染生活类别。
+/// 类别显示名（数据层存英文原名，显示层经 L10n 按语言翻译）。
+/// name 命中默认英文原名才翻译；用户改名后显示用户名。
 extension Category {
-    var asMoodCategory: MoodCategory {
-        MoodCategory(
-            id: id.uuidString,
-            name: name,
-            symbol: "circle.fill",
-            light: colorHex,
-            chip: colorHex,
-            dark: colorHex
-        )
+    var displayName: String {
+        L10n.shared.displayName(forCategoryNamed: name)
+    }
+}
+
+/// 评分请求（第 3 次保存评估后调用一次）。
+enum ReviewPrompter {
+    private static let saveCountKey = "helper.assessmentSaveCount"
+
+    /// 记一次评估保存；恰好第 3 次时触发系统评分弹窗（仅一次）。
+    static func recordSaveAndPromptIfNeeded() {
+        let defaults = UserDefaults.standard
+        let count = defaults.integer(forKey: saveCountKey) + 1
+        defaults.set(count, forKey: saveCountKey)
+        guard count == 3 else { return }
+        guard let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive }) else { return }
+        SKStoreReviewController.requestReview(in: scene)
     }
 }

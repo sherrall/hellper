@@ -1,15 +1,16 @@
 import WidgetKit
 import SwiftUI
 
-/// 轮图 Widget：small = 迷你轮图 + 平衡分；medium = 轮图 + 今日未完成行动步骤（最多 3 条）。
+/// 轮图 Widget：small = 迷你轮图 + 平衡分；medium = 轮图 + 今日未完成任务（最多 3 条）。
 /// 数据来自 App Group 容器内的 JSON 快照（WidgetSnapshot），扩展内不触碰主 App 数据层。
+/// 文案经 WidgetL10n 按系统语言取串；类别名由主 App 写入快照时已翻译。
 struct HelperWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "com.sherrall.helper.wheel", provider: SnapshotProvider()) { entry in
             WidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("Wheel of Life")
-        .description("Your balance wheel and today's action steps.")
+        .configurationDisplayName(WidgetL10n.t("Wheel of Life"))
+        .description(WidgetL10n.t("Your balance wheel and today's tasks."))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -72,7 +73,8 @@ struct WidgetEntryView: View {
                             score: sector.score
                         )
                     },
-                    showGuideRings: false
+                    showGrid: false,
+                    isInteractive: false
                 )
                 .frame(width: 92, height: 92)
 
@@ -81,14 +83,14 @@ struct WidgetEntryView: View {
                     .foregroundStyle(Color.helperTextPrimary)
                     .monospacedDigit()
 
-                Text("Balance")
+                Text(WidgetL10n.t("Balance"))
                     .font(AppFont.micro())
                     .foregroundStyle(Color.helperTextSecondary)
             } else {
                 Image(systemName: "circle.hexagonspace")
                     .font(.system(size: 30))
                     .foregroundStyle(Color.helperTextTertiary)
-                Text("Open Helper to rate your wheel")
+                Text(WidgetL10n.t("Open whelper to rate your wheel"))
                     .font(AppFont.caption())
                     .foregroundStyle(Color.helperTextSecondary)
                     .multilineTextAlignment(.center)
@@ -112,10 +114,11 @@ struct WidgetEntryView: View {
                                 score: sector.score
                             )
                         },
-                        showGuideRings: false
+                        showGrid: false,
+                        isInteractive: false
                     )
                     .frame(width: 104, height: 104)
-                    Text(String(format: "%.1f balance", snapshot.balanceScore))
+                    Text(WidgetL10n.tf("%.1f balance", snapshot.balanceScore))
                         .font(AppFont.micro())
                         .foregroundStyle(Color.helperTextSecondary)
                         .monospacedDigit()
@@ -123,7 +126,7 @@ struct WidgetEntryView: View {
                     Image(systemName: "circle.hexagonspace")
                         .font(.system(size: 28))
                         .foregroundStyle(Color.helperTextTertiary)
-                    Text("No data yet")
+                    Text(WidgetL10n.t("No data yet"))
                         .font(AppFont.micro())
                         .foregroundStyle(Color.helperTextSecondary)
                 }
@@ -133,14 +136,14 @@ struct WidgetEntryView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Today's steps")
+                Text(WidgetL10n.t("Today's tasks"))
                     .font(AppFont.heading(13))
                     .foregroundStyle(Color.helperTextPrimary)
 
                 if let snapshot = entry.snapshot {
                     let items = Array(snapshot.todaySteps.prefix(3))
                     if items.isEmpty {
-                        Text("Nothing pending. Great job!")
+                        Text(WidgetL10n.t("Nothing pending. Great job!"))
                             .font(AppFont.caption())
                             .foregroundStyle(Color.helperTextSecondary)
                     } else {
@@ -149,7 +152,7 @@ struct WidgetEntryView: View {
                         }
                     }
                 } else {
-                    Text("Open Helper to add action steps.")
+                    Text(WidgetL10n.t("Open whelper to add tasks."))
                         .font(AppFont.caption())
                         .foregroundStyle(Color.helperTextSecondary)
                 }
@@ -170,7 +173,7 @@ struct WidgetEntryView: View {
                     .font(AppFont.caption())
                     .foregroundStyle(Color.helperTextPrimary)
                     .lineLimit(1)
-                Text(step.stepTypeLabel)
+                Text(WidgetL10n.displayName(for: step.categoryName))
                     .font(AppFont.micro(9))
                     .foregroundStyle(Color.helperTextTertiary)
             }
@@ -196,15 +199,5 @@ private struct WidgetBackgroundModifier: ViewModifier {
 extension View {
     fileprivate func widgetBackground() -> some View {
         modifier(WidgetBackgroundModifier())
-    }
-}
-
-extension WidgetSnapshot.StepItem {
-    var stepTypeLabel: String {
-        switch type {
-        case "habit": return "Habit"
-        case "goal": return "Goal"
-        default: return "Task"
-        }
     }
 }

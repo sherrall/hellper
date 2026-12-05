@@ -20,10 +20,22 @@ final class SpeechService: ObservableObject {
     private var onText: ((String) -> Void)?
 
     init() {
-        let recognizer = SFSpeechRecognizer(locale: Locale.current)
+        let locale = Self.recognitionLocale()
+        let recognizer = SFSpeechRecognizer(locale: locale)
             ?? SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
         speechRecognizer = recognizer
         isAvailable = recognizer != nil
+    }
+
+    /// 语音识别 locale 与 App 语言联动（手册拍板）：
+    /// zh → zh-CN、pt → pt-BR、en/system → 跟随 Locale.current，识别器缺失时回退 en-US。
+    private static func recognitionLocale() -> Locale {
+        switch AppLanguage.stored {
+        case .zhHans: return Locale(identifier: "zh-CN")
+        case .ptBR: return Locale(identifier: "pt-BR")
+        case .en: return Locale.current
+        case .system: return Locale.current
+        }
     }
 
     // MARK: - Permissions
@@ -52,7 +64,7 @@ final class SpeechService: ObservableObject {
     func startRecording(onText: @escaping (String) -> Void) async {
         guard !isRecording else { return }
         guard let speechRecognizer, speechRecognizer.isAvailable else {
-            lastErrorMessage = "Speech recognition is unavailable right now."
+            lastErrorMessage = L10n.shared.t("Speech recognition is unavailable right now.")
             return
         }
         self.onText = onText
@@ -60,12 +72,12 @@ final class SpeechService: ObservableObject {
 
         let microphoneGranted = await requestMicrophonePermission()
         guard microphoneGranted else {
-            lastErrorMessage = "Microphone access was denied. Type your entry instead."
+            lastErrorMessage = L10n.shared.t("Microphone access was denied. Type your entry instead.")
             return
         }
         let speechGranted = await requestSpeechPermission()
         guard speechGranted else {
-            lastErrorMessage = "Speech recognition permission was denied. Type your entry instead."
+            lastErrorMessage = L10n.shared.t("Speech recognition permission was denied. Type your entry instead.")
             return
         }
 

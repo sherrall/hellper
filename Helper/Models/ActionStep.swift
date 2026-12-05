@@ -1,95 +1,53 @@
 import Foundation
 
-/// 行动步骤。type = goal（一次性目标，勾选完成）/ habit（每日打卡，记录连续天数）。
-/// habit 完成日期直接存字符串数组（["yyyy-MM-dd", ...]），数据量小、可靠性优先。
-/// v1.1.0 起由 SwiftData @Model 迁移为纯 Codable struct。
+/// 行动步骤（v2 手册对齐）：任务只有 {id, title, categoryID, isDone}。
+/// 手册没有 goal/habit 类型区分与连续打卡，全部移除。
 struct ActionStep: Codable, Identifiable {
     var id: UUID
     var title: String
     var categoryID: String       // 关联 Category.id.uuidString；类别删除后级联清理
-    var type: String             // StepType.rawValue
-    var isCompleted: Bool        // 仅 goal 使用
-    var doneDates: [String]      // 仅 habit 使用
+    var isDone: Bool
     var createdAt: Date
-
-    enum StepType: String, CaseIterable, Identifiable {
-        case goal
-        case habit
-
-        var id: String { rawValue }
-
-        var label: String {
-            switch self {
-            case .goal: return "Goal"
-            case .habit: return "Habit"
-            }
-        }
-    }
 
     init(id: UUID = UUID(),
          title: String,
          categoryID: String,
-         type: String,
-         isCompleted: Bool = false,
+         isDone: Bool = false,
          createdAt: Date = Date()) {
         self.id = id
         self.title = title
         self.categoryID = categoryID
-        self.type = type
-        self.isCompleted = isCompleted
-        self.doneDates = []
+        self.isDone = isDone
         self.createdAt = createdAt
     }
 
-    // MARK: - Type Helpers
+    // MARK: - 旧数据兼容
 
-    var stepType: StepType {
-        StepType(rawValue: type) ?? .goal
+    /// v1.x 数据的 type 为 "goal"/"habit"、完成标记为 isCompleted（habit 存 doneDates）。
+    /// 新 struct 只保留布尔完成态：优先读 isDone，缺失时回退 isCompleted；
+    /// 旧 habit 的 doneDates 已无业务含义，丢弃（多余字段自然忽略）。
+    enum CodingKeys: String, CodingKey {
+        case id, title, categoryID, isDone, isCompleted, createdAt, type, doneDates
     }
 
-    // MARK: - Habit Done Dates
-
-    private static let dayKeyFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        return formatter
-    }()
-
-    static func dayKey(_ date: Date) -> String {
-        dayKeyFormatter.string(from: date)
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        title = try container.decode(String.self, forKey: .title)
+        categoryID = try container.decode(String.self, forKey: .categoryID)
+        isDone = try container.decodeIfPresent(Bool.self, forKey: .isDone)
+            ?? container.decodeIfPresent(Bool.self, forKey: .isCompleted)
+            ?? false
+        createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
     }
 
-    func isDone(on date: Date) -> Bool {
-        doneDates.contains(Self.dayKey(date))
-    }
-
-    mutating func toggleDone(on date: Date) {
-        let key = Self.dayKey(date)
-        if doneDates.contains(key) {
-            doneDates.removeAll { $0 == key }
-        } else {
-            doneDates.append(key)
-        }
-    }
-
-    /// 连续打卡天数：从今天（若今天未打卡则从昨天）往前连续计数。
-    var currentStreak: Int {
-        let done = Set(doneDates)
-        guard !done.isEmpty else { return 0 }
-        let calendar = Calendar.current
-        var day = calendar.startOfDay(for: Date())
-        if !done.contains(Self.dayKey(day)) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: day) else { return 0 }
-            day = yesterday
-        }
-        var streak = 0
-        while done.contains(Self.dayKey(day)) {
-            streak += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
-            day = previous
-        }
-        return streak
+    /// 编码只写新 schema 四字段，旧字段（type / doneDates）不再落盘。
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encode(categoryID, forKey: .categoryID)
+        try container.encode(isDone, forKey: .isDone)
+        try container.encode(createdAt, forKey: .createdAt)
     }
 }

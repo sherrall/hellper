@@ -10,10 +10,11 @@ enum ReminderService {
 
         var id: String { rawValue }
 
-        var label: String {
+        /// 本地化标签（经 L10n，key 为英文原文）。
+        func label(_ l10n: L10n) -> String {
             switch self {
-            case .weekly: return "Weekly"
-            case .monthly: return "Monthly"
+            case .weekly: return l10n.t("Weekly")
+            case .monthly: return l10n.t("Monthly")
             }
         }
     }
@@ -49,8 +50,8 @@ enum ReminderService {
         }
 
         let content = UNMutableNotificationContent()
-        content.title = "Time to reassess"
-        content.body = "Take a few minutes to rate your wheel of life and see how things have shifted."
+        content.title = L10n.shared.t("Time to reassess")
+        content.body = L10n.shared.t("Take a few minutes to rate your wheel of life and see how things have shifted.")
         content.sound = .default
 
         let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
