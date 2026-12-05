@@ -5,6 +5,7 @@ import SwiftUI
 /// 由根级 navigationDestination 统一处理（HistoryView 自带 HistoryDestination，无需 Root 处理）。
 struct RootView: View {
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var l10n: L10n
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("helper.hasSeenOnboarding") private var hasSeenOnboarding = false
     @State private var path = NavigationPath()
