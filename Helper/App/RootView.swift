@@ -32,6 +32,9 @@ struct RootView: View {
                     }
                     .tag(2)
             }
+            // P1 修复：iOS 16.0–16.3 中 tab 内容内的 .toolbar(.hidden) 失效且可能污染其它 tab，
+            // 改在 TabView 层按选中态统一控制（「新增」隐藏导航栏，其余显示 large title）。
+            .toolbar(selectedTab == 0 ? .hidden : .visible, for: .navigationBar)
             .navigationDestination(for: HomeDestination.self) { destination in
                 switch destination {
                 case .categoryDetail(let id):
@@ -46,10 +49,19 @@ struct RootView: View {
                 if case .detail(let id) = destination,
                    let assessment = appState.assessments.first(where: { $0.id == id }) {
                     AssessmentDetailView(assessment: assessment)
+                } else {
+                    // P2 修复：删除记录后返回栈中详情页不再渲染空壳
+                    Text(l10n.t("No assessments yet."))
+                        .font(AppFont.callout())
+                        .foregroundStyle(Color.helperTextSecondary)
                 }
             }
         }
         .tint(.helperPrimary)
+        .onAppear {
+            // P6 防御：App.init 里 bootstrap 已刷过一次，这里兜底冷启动时 WidgetCenter 尚未就绪的场景
+            appState.refreshWidgetSnapshot()
+        }
         .fullScreenCover(
             isPresented: Binding(
                 get: { !hasSeenOnboarding },

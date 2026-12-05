@@ -33,7 +33,6 @@ struct AssessmentView: View {
             .padding(.horizontal, AppSpacing.screenPadding)
         }
         .background(Color.helperBg)
-        .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: $showPreview) {
             WheelPreviewView(draftValues: values, onSaved: { resetValues() })
         }

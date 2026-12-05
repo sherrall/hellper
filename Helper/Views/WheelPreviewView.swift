@@ -267,7 +267,10 @@ struct WheelPreviewView: View {
         }
         let assessment = Assessment(date: Date(), scores: entries)
         appState.insertAssessment(assessment)
-        appState.saveReflection(text: reflectionText)
+        // P5 修复：反思为空时不覆盖单槽反思与最新 note（避免误清用户已保存的反思）
+        if !reflectionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            appState.saveReflection(text: reflectionText)
+        }
         ReviewPrompter.recordSaveAndPromptIfNeeded()
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         onSaved()
@@ -276,6 +279,7 @@ struct WheelPreviewView: View {
 
     // MARK: - PDF Export（sectors 用本次 draftValues）
 
+    @MainActor
     private func exportPDF() async {
         pdfError = nil
         isExportingPDF = true

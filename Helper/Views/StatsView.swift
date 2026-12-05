@@ -176,6 +176,7 @@ struct StatsView: View {
 
     // MARK: - PDF Export（用最新 assessment）
 
+    @MainActor
     private func exportPDF() async {
         pdfError = nil
         isExportingPDF = true
