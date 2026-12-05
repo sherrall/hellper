@@ -1,32 +1,52 @@
 import SwiftUI
 
-/// v2 手册导航：无 TabBar，单一 NavigationStack 推入流。
-/// 根 = HomeView（轮图总览页），推入页：Categories / CategoryDetail / Assessment / History / Settings / About。
+/// v2.1.0 底部 3 栏 TabView：新增（启动默认）/ 最近 / 统计。
+/// 单一 NavigationStack 包住 TabView，categoryDetail/settings/about 的 push
+/// 由根级 navigationDestination 统一处理（HistoryView 自带 HistoryDestination，无需 Root 处理）。
 struct RootView: View {
     @EnvironmentObject private var appState: AppState
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("helper.hasSeenOnboarding") private var hasSeenOnboarding = false
     @State private var path = NavigationPath()
+    @State private var selectedTab = 0
 
     var body: some View {
         NavigationStack(path: $path) {
-            HomeView()
-                .navigationDestination(for: HomeDestination.self) { destination in
-                    switch destination {
-                    case .categories:
-                        CategoriesView()
-                    case .categoryDetail(let id):
-                        CategoryDetailView(categoryID: id)
-                    case .assessment:
-                        AssessmentView()
-                    case .history:
-                        HistoryView()
-                    case .settings:
-                        SettingsView()
-                    case .about:
-                        AboutView()
+            TabView(selection: $selectedTab) {
+                AssessmentView()
+                    .tabItem {
+                        Label(l10n.t("New"), systemImage: "plus.circle.fill")
                     }
+                    .tag(0)
+
+                HistoryView()
+                    .tabItem {
+                        Label(l10n.t("Recent"), systemImage: "clock.arrow.circlepath")
+                    }
+                    .tag(1)
+
+                StatsView()
+                    .tabItem {
+                        Label(l10n.t("Stats"), systemImage: "chart.pie.fill")
+                    }
+                    .tag(2)
+            }
+            .navigationDestination(for: HomeDestination.self) { destination in
+                switch destination {
+                case .categoryDetail(let id):
+                    CategoryDetailView(categoryID: id)
+                case .settings:
+                    SettingsView()
+                case .about:
+                    AboutView()
                 }
+            }
+            .navigationDestination(for: HistoryDestination.self) { destination in
+                if case .detail(let id) = destination,
+                   let assessment = appState.assessments.first(where: { $0.id == id }) {
+                    AssessmentDetailView(assessment: assessment)
+                }
+            }
         }
         .tint(.helperPrimary)
         .fullScreenCover(
@@ -39,11 +59,8 @@ struct RootView: View {
         ) {
             OnboardingView(onDone: {
                 hasSeenOnboarding = true
-                // Onboarding 完成后直接推入打分页（等 cover 完成动画再推，避免并发 present 竞态）
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 100_000_000)
-                    path.append(HomeDestination.assessment)
-                }
+                // v2.1.0：默认 tab 即「新增」打分页，无需再推入
+                selectedTab = 0
             })
         }
         .onChange(of: scenePhase) { phase in
@@ -54,12 +71,9 @@ struct RootView: View {
     }
 }
 
-/// HomeView 可推入的目标页（value-based 路由）。
+/// v2.1.0：删除 .categories / .assessment / .history 三个 case（原入口已被 TabView 取代）。
 enum HomeDestination: Hashable {
-    case categories
     case categoryDetail(UUID)
-    case assessment
-    case history
     case settings
     case about
 }

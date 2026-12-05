@@ -132,8 +132,6 @@ final class L10n: ObservableObject {
         // 通用 / 导航
         "System": "跟随系统",
         "Settings": "设置",
-        "Categories": "类别",
-        "History": "历史",
         "About": "关于",
         "Save": "保存",
         "Cancel": "取消",
@@ -141,17 +139,15 @@ final class L10n: ObservableObject {
         "Other": "其他",
 
         // HomeView
-        "Your whelper": "你的 whelper",
         "Export PDF report": "导出 PDF 报告",
         "Balance: %.1f / 10": "平衡度：%.1f / 10",
-        "No assessment yet — tap Reassess to begin.": "还没有评估——点「重新评估」开始吧。",
+        "Balance": "平衡度",
         "What small step can you take today?": "今天你能迈出哪一小步？",
         "No tasks yet — add one to get started.": "还没有任务——加一个开始吧。",
         "Add Task": "添加任务",
         "Mark as done": "标记为完成",
         "Mark as not done": "标记为未完成",
         "Any thoughts or reflections?": "有什么想法或感悟吗？",
-        "Reassess": "重新评估",
         "Could not generate the PDF report.": "无法生成 PDF 报告。",
         "Your report is ready": "报告已生成",
         "Share PDF": "分享 PDF",
@@ -161,10 +157,19 @@ final class L10n: ObservableObject {
         "Start dictation": "开始语音输入",
 
         // AssessmentView
-        "How are you feeling today?": "你今天感觉怎么样？",
+        "How are you feeling today?": "你今天感觉如何？",
         "What is your satisfaction level regarding %@ today?": "今天你对「%@」的满意程度如何？",
         "Not satisfied": "不满意",
         "Very satisfied": "非常满意",
+        // v2.1.0 TabBar / 生活之轮预览页
+        "New": "新增",
+        "Recent": "最近",
+        "Stats": "统计",
+        "Create your wheel of life": "创建生活之轮",
+        "Your wheel of life": "你的生活之轮",
+        "Close": "关闭",
+        "Error": "错误",
+        "OK": "好",
         "Assessment": "评估",
 
         // HistoryView / CategoryDetailView 统计
@@ -250,8 +255,6 @@ final class L10n: ObservableObject {
         // 通用 / 导航
         "System": "Sistema",
         "Settings": "Configurações",
-        "Categories": "Categorias",
-        "History": "Histórico",
         "About": "Sobre",
         "Save": "Salvar",
         "Cancel": "Cancelar",
@@ -259,17 +262,15 @@ final class L10n: ObservableObject {
         "Other": "Outros",
 
         // HomeView
-        "Your whelper": "Seu whelper",
         "Export PDF report": "Exportar relatório PDF",
         "Balance: %.1f / 10": "Equilíbrio: %.1f / 10",
-        "No assessment yet — tap Reassess to begin.": "Ainda sem avaliações — toque em Reavaliar para começar.",
+        "Balance": "Equilíbrio",
         "What small step can you take today?": "Que pequeno passo você pode dar hoje?",
         "No tasks yet — add one to get started.": "Nenhuma tarefa ainda — adicione uma para começar.",
         "Add Task": "Adicionar tarefa",
         "Mark as done": "Marcar como concluído",
         "Mark as not done": "Marcar como não concluído",
         "Any thoughts or reflections?": "Algum pensamento ou reflexão?",
-        "Reassess": "Reavaliar",
         "Could not generate the PDF report.": "Não foi possível gerar o relatório PDF.",
         "Your report is ready": "Seu relatório está pronto",
         "Share PDF": "Compartilhar PDF",
@@ -283,6 +284,15 @@ final class L10n: ObservableObject {
         "What is your satisfaction level regarding %@ today?": "Qual é o seu nível de satisfação em relação a %@ hoje?",
         "Not satisfied": "Nada satisfeito",
         "Very satisfied": "Muito satisfeito",
+        // v2.1.0 TabBar / 生活之轮预览页
+        "New": "Novo",
+        "Recent": "Recente",
+        "Stats": "Estatísticas",
+        "Create your wheel of life": "Criar sua roda da vida",
+        "Your wheel of life": "Sua roda da vida",
+        "Close": "Fechar",
+        "Error": "Erro",
+        "OK": "OK",
         "Assessment": "Avaliação",
 
         // HistoryView / CategoryDetailView 统计

@@ -44,7 +44,7 @@ struct HistoryView: View {
             }
         }
         .background(Color.helperBg)
-        .navigationTitle(l10n.t("History"))
+        .navigationTitle(l10n.t("Recent"))
         .navigationBarTitleDisplayMode(.large)
     }
 
@@ -91,11 +91,6 @@ struct HistoryView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .navigationDestination(for: HistoryDestination.self) { destination in
-            if case .detail(let id) = destination, let assessment = assessments.first(where: { $0.id == id }) {
-                AssessmentDetailView(assessment: assessment)
-            }
-        }
     }
 
     // MARK: - Statistics
@@ -209,7 +204,9 @@ struct HistoryView: View {
 }
 
 /// HistoryView 内部路由（评估详情页）。
-private enum HistoryDestination: Hashable {
+/// v2.1.0：改为 internal 并由 RootView 统一注册 destination（iOS 16.0–16.3 中
+/// navigationDestination 注册在 TabView tab 内容内不可靠）。
+enum HistoryDestination: Hashable {
     case detail(UUID)
 }
 

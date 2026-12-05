@@ -1,20 +1,17 @@
 import SwiftUI
 
-/// 打分页（v2 手册页面 C）：单页滚动全部题卡，替代旧逐题向导。
-/// 大标题 "How are you feeling today?"（28pt 粗体左对齐）
-/// → 每类别一张题卡（题干 + 刻度 1–10 + 滑条 + 端点标签，卡间距 16pt）
-/// → 保存写入 Assessment 并返回（第 3 次保存触发系统评分弹窗）。
+/// Tab1「新增」（启动默认）：重置打分页。
+/// 滑条初值固定为 1 分（不读上次评估）；无大轮图；隐藏导航栏；
+/// 底部「创建生活之轮」按钮 → fullScreenCover 弹出预览页，保存成功后滑条重置回 1。
+/// 注意：values 空字典时滑条兜底显示 1（get ?? 1），切 tab 回来不打断未保存的草稿。
 struct AssessmentView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var l10n: L10n
-    @Environment(\.dismiss) private var dismiss
 
     @State private var values: [UUID: Double] = [:]
-    @State private var initialized = false
+    @State private var showPreview = false
 
-    private var categories: [Category] {
-        appState.categories
-    }
+    private var categories: [Category] { appState.categories }
 
     var body: some View {
         ScrollView {
@@ -29,22 +26,23 @@ struct AssessmentView: View {
                     questionCard(for: category)
                 }
 
-                saveButton
+                createButton
                     .padding(.top, AppSpacing.m)
                     .padding(.bottom, AppSpacing.xl)
             }
             .padding(.horizontal, AppSpacing.screenPadding)
         }
         .background(Color.helperBg)
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            guard !initialized else { return }
-            initialized = true
-            // 确保每一题都有初值（默认沿用上一次评估分数，没有则 5 分）
-            let previous = appState.assessments.first
-            for category in categories {
-                values[category.id] = previous?.score(for: category.id) ?? 5
-            }
+        .toolbar(.hidden, for: .navigationBar)
+        .fullScreenCover(isPresented: $showPreview) {
+            WheelPreviewView(draftValues: values, onSaved: { resetValues() })
+        }
+    }
+
+    /// 滑条全部重置为 1 分（保存成功回调走这里）。
+    private func resetValues() {
+        for category in categories {
+            values[category.id] = 1
         }
     }
 
@@ -60,7 +58,7 @@ struct AssessmentView: View {
 
             ScoreSlider(
                 value: Binding(
-                    get: { values[category.id] ?? 5 },
+                    get: { values[category.id] ?? 1 },
                     set: { values[category.id] = $0 }
                 ),
                 tint: tint
@@ -82,13 +80,14 @@ struct AssessmentView: View {
         return result
     }
 
-    // MARK: - Save
+    // MARK: - Create Button
 
-    private var saveButton: some View {
+    private var createButton: some View {
         Button {
-            saveAssessment()
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            showPreview = true
         } label: {
-            Text(l10n.t("Save"))
+            Text(l10n.t("Create your wheel of life"))
                 .font(AppFont.heading())
                 .foregroundStyle(Color.white)
                 .frame(maxWidth: .infinity)
@@ -97,18 +96,5 @@ struct AssessmentView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
         .buttonStyle(.plain)
-    }
-
-    private func saveAssessment() {
-        let entries = categories.map { category in
-            Assessment.ScoreEntry(
-                categoryID: category.id.uuidString,
-                value: values[category.id] ?? 5
-            )
-        }
-        let assessment = Assessment(date: Date(), scores: entries)
-        appState.insertAssessment(assessment)
-        ReviewPrompter.recordSaveAndPromptIfNeeded()
-        dismiss()
     }
 }
