@@ -267,6 +267,11 @@ struct AssessmentDetailView: View {
                     .padding(AppSpacing.l)
                     .helperCardStyle()
                 }
+
+                // v2.1.1：保存评估时冻结的任务快照（只读展示）
+                if !assessment.steps.isEmpty {
+                    stepsSnapshotCard
+                }
             }
             .padding(.horizontal, AppSpacing.screenPadding)
             .padding(.vertical, AppSpacing.m)
@@ -274,6 +279,61 @@ struct AssessmentDetailView: View {
         .background(Color.helperBg)
         .navigationTitle(l10n.t("Assessment"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// v2.1.1：任务快照卡（只读，无勾选交互、无左滑删除）。
+    private var stepsSnapshotCard: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.m) {
+            Text(l10n.t("What small step can you take today?"))
+                .font(AppFont.heading(16))
+                .foregroundStyle(Color.helperTextPrimary)
+
+            ForEach(Array(assessment.steps.enumerated()), id: \.offset) { index, step in
+                HStack(spacing: AppSpacing.m) {
+                    snapshotCheckCircle(for: step)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(step.title)
+                            .font(AppFont.body(15))
+                            .foregroundStyle(step.isDone ? Color.helperTextTertiary : Color.helperTextPrimary)
+                            .strikethrough(step.isDone)
+                        Text("# \(categoryName(for: step.categoryID))")
+                            .font(AppFont.caption(12))
+                            .foregroundStyle(Color.helperTextSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(AppSpacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .helperCardStyle()
+    }
+
+    /// 只读勾选圆圈：isDone = 类别色实心 + 白勾；未完成 = 类别色描边空心。
+    private func snapshotCheckCircle(for step: StepSnapshot) -> some View {
+        let color = Color(hex: categoryColorHex(for: step.categoryID))
+        return Group {
+            if step.isDone {
+                ZStack {
+                    Circle().fill(color).frame(width: 14, height: 14)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+            } else {
+                Circle().strokeBorder(color, lineWidth: 1.5).frame(width: 14, height: 14)
+            }
+        }
+    }
+
+    private func categoryName(for categoryID: String) -> String {
+        appState.categories.first { $0.id.uuidString == categoryID }?.displayName ?? l10n.t("Other")
+    }
+
+    private func categoryColorHex(for categoryID: String) -> String {
+        appState.categories.first { $0.id.uuidString == categoryID }?.colorHex ?? "8A92A0"
     }
 
     private func formatScore(_ score: Double) -> String {

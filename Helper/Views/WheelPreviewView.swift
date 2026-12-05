@@ -265,7 +265,13 @@ struct WheelPreviewView: View {
                 value: draftValues[category.id] ?? 1
             )
         }
-        let assessment = Assessment(date: Date(), scores: entries)
+        let assessment = Assessment(
+            date: Date(),
+            scores: entries,
+            steps: appState.actionSteps.map { step in
+                StepSnapshot(title: step.title, categoryID: step.categoryID, isDone: step.isDone)
+            }
+        )
         appState.insertAssessment(assessment)
         // P5 修复：反思为空时不覆盖单槽反思与最新 note（避免误清用户已保存的反思）
         if !reflectionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

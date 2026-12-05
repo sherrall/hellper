@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Tab1「新增」（启动默认）：重置打分页。
-/// 滑条初值固定为 1 分（不读上次评估）；无大轮图；隐藏导航栏；
-/// 底部「创建生活之轮」按钮 → fullScreenCover 弹出预览页，保存成功后滑条重置回 1。
-/// 注意：values 空字典时滑条兜底显示 1（get ?? 1），切 tab 回来不打断未保存的草稿。
+/// v2.1.1：滑条初值固定为 5 分（刻度居中位），onAppear 每次进入都重置，
+/// 不出现上次选择的数值；无大轮图；底部「创建生活之轮」按钮 →
+/// fullScreenCover 弹出预览页，保存成功后滑条重置回 5。
 struct AssessmentView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var l10n: L10n
@@ -33,15 +33,16 @@ struct AssessmentView: View {
             .padding(.horizontal, AppSpacing.screenPadding)
         }
         .background(Color.helperBg)
+        .onAppear { resetValues() }
         .fullScreenCover(isPresented: $showPreview) {
             WheelPreviewView(draftValues: values, onSaved: { resetValues() })
         }
     }
 
-    /// 滑条全部重置为 1 分（保存成功回调走这里）。
+    /// 滑条全部重置为 5 分（刻度居中位）：onAppear 与保存成功回调均走这里。
     private func resetValues() {
         for category in categories {
-            values[category.id] = 1
+            values[category.id] = 5
         }
     }
 
@@ -57,7 +58,7 @@ struct AssessmentView: View {
 
             ScoreSlider(
                 value: Binding(
-                    get: { values[category.id] ?? 1 },
+                    get: { values[category.id] ?? 5 },
                     set: { values[category.id] = $0 }
                 ),
                 tint: tint

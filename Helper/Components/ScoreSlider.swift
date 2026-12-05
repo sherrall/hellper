@@ -3,7 +3,8 @@ import SwiftUI
 /// 打分滑条（v2 手册页面 C 规格）：
 /// - 轨道 3pt 细线：已填段 = 类别色，未填段 #E5E5E5
 /// - 滑块 20pt：白心 + 类别色描边
-/// - 数值取整 0–10（整数步进，与刻度数字 1–10 对齐）
+/// - 数值取整 1–10（整数步进），v2.1.1 起值域统一 1...10：thumb 位置、拖动换算、
+///   刻度数字全部采用 (value-1)/9 映射，点击刻度 n 即得 n（修复 v2.1.0 错位）
 struct ScoreSlider: View {
     @Binding var value: Double
     var tint: Color = .helperPrimary
@@ -14,7 +15,7 @@ struct ScoreSlider: View {
 
     @ScaledMetric(relativeTo: .body) private var thumbSize: CGFloat = 20
 
-    private let minValue: Double = 0
+    private let minValue: Double = 1
     private let maxValue: Double = 10
 
     var body: some View {
@@ -67,8 +68,7 @@ struct ScoreSlider: View {
             endpointLabels
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityValue("\(Int(value)) of \(Int(maxValue))")
-        .accessibilityAdjustableAction { direction in
+        .accessibilityValue("\(Int(value)) of \(Int(maxValue))")        .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: value = min(maxValue, value + 1)
             case .decrement: value = max(minValue, value - 1)
@@ -125,10 +125,11 @@ struct ScoreSlider: View {
 
     private func updateValue(inDragAt x: CGFloat) {
         // 可用宽度来自 GeometryReader 实测（background GeometryReader 回写 usableWidth）
+        // v2.1.1：/9 映射与刻度数字 (n-1)/9 摆放完全一致，点击刻度 n → 值恰好 n
         let clamped = min(max(x - thumbSize / 2, 0), usableWidth)
         let fraction = usableWidth > 0 ? clamped / usableWidth : 0
         let raw = minValue + (maxValue - minValue) * Double(fraction)
-        let rounded = raw.rounded()   // 整数步进，与刻度 1–10 对齐
+        let rounded = min(max(raw.rounded(), minValue), maxValue)   // 整数步进 1...10
         if Int(rounded) != Int(value) {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }
