@@ -340,6 +340,11 @@ struct ColorPaletteSheet: View {
     @Binding var selectedHex: String
     let onSelect: (String) -> Void
 
+    init(selectedHex: Binding<String>, onSelect: @escaping (String) -> Void) {
+        self._selectedHex = selectedHex
+        self.onSelect = onSelect
+    }
+
     private var columns: [GridItem] = Array(
         repeating: GridItem(.flexible(), spacing: AppSpacing.m),
         count: 4

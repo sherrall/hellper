@@ -29,7 +29,7 @@ struct OnboardingView: View {
 
             TabView(selection: $page) {
                 ForEach(0..<total, id: \.self) { index in
-                    stepPage(number: index + 1, title: titles[index])
+                    stepPage(number: index + 1, titleKey: titles[index])
                         .tag(index)
                 }
             }

@@ -60,7 +60,7 @@ enum AppDateFormatter {
 /// 类别显示名（数据层存英文原名，显示层经 L10n 按语言翻译）。
 /// name 命中默认英文原名才翻译；用户改名后显示用户名。
 extension Category {
-    var displayName: String {
+    @MainActor var displayName: String {
         L10n.shared.displayName(forCategoryNamed: name)
     }
 }

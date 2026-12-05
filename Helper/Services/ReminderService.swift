@@ -11,7 +11,7 @@ enum ReminderService {
         var id: String { rawValue }
 
         /// 本地化标签（经 L10n，key 为英文原文）。
-        func label(_ l10n: L10n) -> String {
+        @MainActor func label(_ l10n: L10n) -> String {
             switch self {
             case .weekly: return l10n.t("Weekly")
             case .monthly: return l10n.t("Monthly")
