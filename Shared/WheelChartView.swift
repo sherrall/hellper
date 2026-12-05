@@ -69,8 +69,8 @@ struct WheelChartView: View {
             .contentShape(Rectangle())
             .gesture(
                 isInteractive
-                    ? SpatialTapGesture().onEnded { location in
-                        handleTap(location: location, center: center, maxR: maxR, innerR: innerR)
+                    ? DragGesture(minimumDistance: 0).onEnded { g in
+                        handleTap(location: g.location, center: center, maxR: maxR, innerR: innerR)
                     }
                     : nil
             )

@@ -20,7 +20,7 @@ struct WidgetSnapshot: Codable {
         let categoryColorHex: String
 
         enum CodingKeys: String, CodingKey {
-            case id, title, categoryName, categoryColorHex, type
+            case id, title, categoryName, categoryColorHex
         }
 
         init(id: String, title: String, categoryName: String, categoryColorHex: String) {
