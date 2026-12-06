@@ -5,6 +5,8 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var l10n: L10n
+    /// v2.3.2：设置页现在以 fullScreenCover/sheet 弹出（非 push），需自带关闭入口
+    @Environment(\.dismiss) private var dismiss
 
     @AppStorage("helper.remindersEnabled") private var remindersEnabled = false
     @AppStorage("helper.reminderFrequency") private var reminderFrequencyRaw = ReminderService.Frequency.weekly.rawValue
@@ -39,6 +41,19 @@ struct SettingsView: View {
         .background(Color.helperBg)
         .navigationTitle(l10n.t("Settings"))
         .navigationBarTitleDisplayMode(.large)
+        // v2.3.2：左上角关闭按钮（fullScreenCover 无下滑手势，必须有显式出口）
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button {
+                    dismiss()
+                } label: {
+                    Text(l10n.t("Close"))
+                        .font(AppFont.heading())
+                        .foregroundStyle(Color.helperPrimary)
+                }
+                .accessibilityLabel(l10n.t("Close"))
+            }
+        }
         .sheet(isPresented: $showShareSheet) {
             if let pdfURL {
                 ShareLinkView(pdfURL: pdfURL)
