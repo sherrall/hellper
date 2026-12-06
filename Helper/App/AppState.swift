@@ -112,7 +112,7 @@ final class AppState: ObservableObject {
                     score: scoreMap[category.id.uuidString] ?? 0
                 )
             },
-            todaySteps: actionSteps.filter { !$0.isDone }.prefix(3).map { step in
+            todaySteps: actionSteps.filter { $0.parentID == nil && !$0.isDone }.prefix(3).map { step in
                 let category = categories.first { $0.id.uuidString == step.categoryID }
                 return WidgetSnapshot.StepItem(
                     id: step.id.uuidString,
@@ -204,9 +204,26 @@ final class AppState: ObservableObject {
 
     func insertStep(_ step: ActionStep) {
         guard !actionSteps.contains(where: { $0.id == step.id }) else { return }
+        // v2.3.0：改为追加到末尾（不再按 createdAt 重排），保留手动排序结果；
+        // 子任务展示顺序由 DFS 按数组序自然归位到父任务之后。
         actionSteps.append(step)
-        actionSteps.sort { $0.createdAt > $1.createdAt }
         persistActionSteps()
+        refreshWidgetSnapshot()
+    }
+
+    /// v2.3.0：整体替换任务列表（任务树重排/增删后一次性提交，保留数组顺序）。
+    func replaceSteps(_ steps: [ActionStep]) {
+        actionSteps = Self.deduplicatedByID(steps) { $0.id }
+        persistActionSteps()
+        refreshWidgetSnapshot()
+    }
+
+    /// v2.3.0：更新一条历史评估（按 id 替换；编辑页「更新」按钮用）。
+    func updateAssessment(_ assessment: Assessment) {
+        guard let index = assessments.firstIndex(where: { $0.id == assessment.id }) else { return }
+        assessments[index] = assessment
+        assessments.sort { $0.date > $1.date }
+        persistAssessments()
         refreshWidgetSnapshot()
     }
 

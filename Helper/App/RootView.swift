@@ -48,7 +48,8 @@ struct RootView: View {
             .navigationDestination(for: HistoryDestination.self) { destination in
                 if case .detail(let id) = destination,
                    let assessment = appState.assessments.first(where: { $0.id == id }) {
-                    AssessmentDetailView(assessment: assessment)
+                    // v2.3.0：历史详情由只读页改为可编辑「你的生活之轮」（任务/反思可改 + 更新按钮）
+                    WheelPreviewView(mode: .edit(assessment))
                 } else {
                     // P2 修复：删除记录后返回栈中详情页不再渲染空壳
                     Text(l10n.t("No assessments yet."))
