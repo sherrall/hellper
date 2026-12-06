@@ -54,7 +54,7 @@ struct WheelPreviewView: View {
     }
 
     /// 当前展示分数（edit 用该评估快照；create 用打分页草稿）。
-    private var displayedScore(for category: Category) -> Double {
+    private func displayedScore(for category: Category) -> Double {
         if case .edit(let assessment) = mode {
             return assessment.score(for: category.id) ?? 0
         }
@@ -131,8 +131,8 @@ struct WheelPreviewView: View {
                     ShareLinkView(pdfURL: pdfURL)
                 }
             }
-            .sheet(item: $trendCategoryID) { categoryID in
-                CategoryTrendSheet(categoryID: categoryID)
+            .sheet(item: $trendCategoryID) { target in
+                CategoryTrendSheet(categoryID: target.id)
             }
             .alert(
                 l10n.t("Error"),
