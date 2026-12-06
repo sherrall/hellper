@@ -29,7 +29,7 @@ struct AboutView: View {
                     Text("whelper")
                         .font(AppFont.title())
                         .foregroundStyle(Color.helperTextPrimary)
-                    Text(l10n.tf("Version %@ (Build %@)", version, build))
+                    Text(l10n.tf("v%@ (%@)", version, build))
                         .font(AppFont.callout())
                         .foregroundStyle(Color.helperTextSecondary)
                         .monospacedDigit()

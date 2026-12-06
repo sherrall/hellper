@@ -222,7 +222,7 @@ final class L10n: ObservableObject {
         "About whelper": "关于 whelper",
 
         // AboutView
-        "Version %@ (Build %@)": "版本 %@（Build %@）",
+        "v%@ (%@)": "v%@（%@）",
         "All features are free. No subscriptions, no in-app purchases.": "所有功能全部免费，没有订阅，也没有内购。",
         "Your scores and reflections stay on your device.": "你的分数和感悟只保存在你的设备上。",
 
@@ -352,7 +352,7 @@ final class L10n: ObservableObject {
         "About whelper": "Sobre o whelper",
 
         // AboutView
-        "Version %@ (Build %@)": "Versão %@ (build %@)",
+        "v%@ (%@)": "v%@ (%@)",
         "All features are free. No subscriptions, no in-app purchases.": "Todos os recursos são gratuitos. Sem assinaturas, sem compras no app.",
         "Your scores and reflections stay on your device.": "Suas pontuações e reflexões ficam no seu dispositivo.",
 
