@@ -26,7 +26,7 @@ struct RootView: View {
                     }
                     .tag(1)
 
-                StatsView()
+                StatsView(path: $path)
                     .tabItem {
                         Label(l10n.t("Stats"), systemImage: "chart.pie.fill")
                     }

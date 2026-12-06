@@ -25,6 +25,17 @@ struct ReflectionInputField: View {
                 )
                 .accessibilityLabel(l10n.t("Any thoughts or reflections?"))
 
+            // 手册页面 E5：占位符（text 为空时显示，13pt 灰）
+            if text.isEmpty {
+                Text(l10n.t("Notes, feelings, or anything you want to remember..."))
+                    .font(AppFont.caption(13))
+                    .foregroundStyle(Color.helperTextSecondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .padding(AppSpacing.s)
+                    .padding(.trailing, 44)   // 让开右下角麦克风按钮
+                    .allowsHitTesting(false)
+            }
+
             micButton
                 .padding(AppSpacing.s)
         }

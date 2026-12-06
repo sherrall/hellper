@@ -88,9 +88,91 @@ struct HistoryView: View {
                 bottom: AppSpacing.xs,
                 trailing: AppSpacing.screenPadding
             ))
+
+            // v2.2.0 手册页面 D：小步任务列表区块（复用页面 E 组件：空心圆 + 任务名 + #类别，可勾选）
+            Section {
+                stepsCard
+                    .listRowSeparator(.hidden)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+    }
+
+    // MARK: - Steps Card（页面 D 区块：行动步骤）
+
+    private var stepsCard: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.m) {
+            Text(l10n.t("What small step can you take today?"))
+                .font(AppFont.heading(16))
+                .foregroundStyle(Color.helperTextPrimary)
+                .padding(.horizontal, AppSpacing.screenPadding)
+
+            VStack(spacing: 0) {
+                if appState.actionSteps.isEmpty {
+                    Text(l10n.t("No tasks yet — add one to get started."))
+                        .font(AppFont.callout())
+                        .foregroundStyle(Color.helperTextSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(AppSpacing.l)
+                } else {
+                    ForEach(Array(appState.actionSteps.enumerated()), id: \.element.id) { index, step in
+                        stepRow(step)
+                        if index < appState.actionSteps.count - 1 {
+                            Divider()
+                                .background(Color.helperSeparator)
+                                .padding(.horizontal, AppSpacing.screenPadding)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, AppSpacing.screenPadding)
+            .background(Color.helperCard)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.l, style: .continuous))
+            .shadow(color: AppShadow.cardColor, radius: AppShadow.cardRadius, x: 0, y: AppShadow.cardY)
+        }
+    }
+
+    private func stepRow(_ step: ActionStep) -> some View {
+        let category = appState.categories.first { $0.id.uuidString == step.categoryID }
+        let color = Color(hex: category?.colorHex ?? "8A92A0")
+        return HStack(spacing: AppSpacing.m) {
+            Button {
+                var updated = step
+                updated.isDone.toggle()
+                appState.updateStep(updated)
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            } label: {
+                if step.isDone {
+                    ZStack {
+                        Circle().fill(color).frame(width: 14, height: 14)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
+                } else {
+                    Circle().strokeBorder(color, lineWidth: 1.5).frame(width: 14, height: 14)
+                }
+            }
+            .buttonStyle(.plain)
+            .frame(width: 30, height: 30)
+            .accessibilityLabel(step.isDone ? l10n.t("Mark as not done") : l10n.t("Mark as done"))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(step.title)
+                    .font(AppFont.body(15))
+                    .foregroundStyle(step.isDone ? Color.helperTextTertiary : Color.helperTextPrimary)
+                    .strikethrough(step.isDone)
+                Text("# \(category?.displayName ?? l10n.t("Other"))")
+                    .font(AppFont.caption(12))
+                    .foregroundStyle(Color.helperTextSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 48)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Statistics

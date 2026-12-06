@@ -7,6 +7,11 @@ struct StatsView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var l10n: L10n
 
+    /// v2.2.0：由 RootView 传入共享 NavigationPath。
+    /// 齿轮入口改用 Button + path.append：iOS 16.0–16.3 中 toolbar 内的
+    /// value-based NavigationLink 不渲染/不响应（用户实测 16.3.1 设置入口消失的根因）。
+    @Binding var path: NavigationPath
+
     @State private var showAddCategory = false
     @State private var showShareSheet = false
     @State private var pdfURL: URL?
@@ -26,10 +31,10 @@ struct StatsView: View {
 
             Section {
                 ForEach(appState.categories) { category in
-                    NavigationLink(value: HomeDestination.categoryDetail(category.id)) {
-                        row(for: category)
-                    }
-                    .listRowSeparator(.hidden)
+                NavigationLink(value: HomeDestination.categoryDetail(category.id)) {
+                    row(for: category)
+                }
+                .listRowSeparatorTint(Color.helperSeparator)
                 }
                 .onMove(perform: move)
             }
@@ -67,7 +72,10 @@ struct StatsView: View {
                 .disabled(isExportingPDF || latest == nil)
                 .accessibilityLabel(l10n.t("Export PDF report"))
 
-                NavigationLink(value: HomeDestination.settings) {
+                Button {
+                    // v2.2.0：改编程式 push，修复 iOS 16.3 toolbar 内 NavigationLink 失效
+                    path.append(HomeDestination.settings)
+                } label: {
                     Image(systemName: "gearshape")
                         .font(AppFont.heading())
                         .foregroundStyle(Color.helperPrimary)
@@ -148,7 +156,7 @@ struct StatsView: View {
         return HStack(spacing: AppSpacing.m) {
             Circle()
                 .fill(Color(hex: category.colorHex))
-                .frame(width: 14, height: 14)
+                .frame(width: 12, height: 12)
             Text(category.displayName)
                 .font(AppFont.body())
                 .foregroundStyle(Color.helperTextPrimary)
@@ -159,6 +167,7 @@ struct StatsView: View {
                 .foregroundStyle(Color.helperTextSecondary)
                 .monospacedDigit()
         }
+        .frame(minHeight: 56)   // 手册页面 B：行高 ≈56pt
         .accessibilityElement(children: .combine)
     }
 
