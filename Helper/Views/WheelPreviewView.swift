@@ -73,37 +73,33 @@ struct WheelPreviewView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppSpacing.l) {
-                    WheelChartView(sectors: sectors)
-                        .frame(height: 260)
-                        .frame(maxWidth: .infinity)
-                        .padding(AppSpacing.l)
-                        .helperCardStyle()
-
-                    legendCard
-                    stepsSection
-                    reflectionSection
-
-                    primaryButton
-                        .padding(.top, AppSpacing.m)
-                        .padding(.bottom, AppSpacing.xl)
-                }
-                .padding(.horizontal, AppSpacing.screenPadding)
+        // v2.3.1 修复闪退：编辑模式由外层 NavigationStack 推入，不得再内嵌 NavigationStack
+        //（iOS 16 推入含内嵌导航栈的 destination 会崩溃）；仅创建模式（fullScreenCover）内嵌栈。
+        if isEditing {
+            decoratedContent
+        } else {
+            NavigationStack {
+                decoratedContent
             }
-            .background(Color.helperBg)
-            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    /// 页面主体 + 导航栏 + sheet/alert + onAppear（两种模式共用）。
+    private var decoratedContent: some View {
+        pageContent
             .toolbar {
+                // 编辑模式下 leading 留空 → 显示系统返回键；创建模式显示自定义关闭键
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(AppFont.heading(17))
-                            .foregroundStyle(Color.helperTextPrimary)
+                    if !isEditing {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(AppFont.heading(17))
+                                .foregroundStyle(Color.helperTextPrimary)
+                        }
+                        .accessibilityLabel(l10n.t("Close"))
                     }
-                    .accessibilityLabel(l10n.t("Close"))
                 }
                 ToolbarItem(placement: .principal) {
                     Text(l10n.t("Your wheel of life"))
@@ -146,7 +142,29 @@ struct WheelPreviewView: View {
                 Text(pdfError ?? "")
             }
             .onAppear(perform: loadIfNeeded)
+    }
+
+    private var pageContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppSpacing.l) {
+                WheelChartView(sectors: sectors)
+                    .frame(height: 260)
+                    .frame(maxWidth: .infinity)
+                    .padding(AppSpacing.l)
+                    .helperCardStyle()
+
+                legendCard
+                stepsSection
+                reflectionSection
+
+                primaryButton
+                    .padding(.top, AppSpacing.m)
+                    .padding(.bottom, AppSpacing.xl)
+            }
+            .padding(.horizontal, AppSpacing.screenPadding)
         }
+        .background(Color.helperBg)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     /// edit 模式：进入时从评估快照加载编辑副本（一次）。

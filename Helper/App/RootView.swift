@@ -8,7 +8,7 @@ struct RootView: View {
     @EnvironmentObject private var l10n: L10n
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("helper.hasSeenOnboarding") private var hasSeenOnboarding = false
-    @State private var path = NavigationPath()
+    @State private var path = NavigationPath()   // 保留：categoryDetail 推入仍走根栈注册
     @State private var selectedTab = 0
 
     var body: some View {
@@ -26,7 +26,7 @@ struct RootView: View {
                     }
                     .tag(1)
 
-                StatsView(path: $path)
+                StatsView()
                     .tabItem {
                         Label(l10n.t("Stats"), systemImage: "chart.pie.fill")
                     }

@@ -7,10 +7,9 @@ struct StatsView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var l10n: L10n
 
-    /// v2.2.0：由 RootView 传入共享 NavigationPath。
-    /// 齿轮入口改用 Button + path.append：iOS 16.0–16.3 中 toolbar 内的
-    /// value-based NavigationLink 不渲染/不响应（用户实测 16.3.1 设置入口消失的根因）。
-    @Binding var path: NavigationPath
+    // v2.3.1：设置入口改为 sheet 弹出，不再依赖 NavigationStack push
+    //（iOS 16.3 下 TabView 内 toolbar 的 push 两次修复均不可靠，sheet 通道实测稳定）。
+    @State private var showSettings = false
 
     @State private var showAddCategory = false
     @State private var showShareSheet = false
@@ -37,6 +36,25 @@ struct StatsView: View {
                 .listRowSeparatorTint(Color.helperSeparator)
                 }
                 .onMove(perform: move)
+            }
+
+            // v2.3.1：设置入口行（List 内永远渲染，不依赖 toolbar）。
+            // 点击弹 sheet + 独立 NavigationStack，绕开外层栈的全部 iOS 16.3 导航坑。
+            Section {
+                Button {
+                    showSettings = true
+                } label: {
+                    HStack(spacing: AppSpacing.m) {
+                        Image(systemName: "gearshape")
+                            .font(AppFont.heading())
+                            .foregroundStyle(Color.helperPrimary)
+                        Text(l10n.t("Settings"))
+                            .font(AppFont.body())
+                            .foregroundStyle(Color.helperTextPrimary)
+                        Spacer()
+                    }
+                    .frame(minHeight: 44)
+                }
             }
         }
         .listStyle(.insetGrouped)
@@ -73,8 +91,8 @@ struct StatsView: View {
                 .accessibilityLabel(l10n.t("Export PDF report"))
 
                 Button {
-                    // v2.2.0：改编程式 push，修复 iOS 16.3 toolbar 内 NavigationLink 失效
-                    path.append(HomeDestination.settings)
+                    // v2.3.1：与 List 内设置行同路——sheet 弹出，不走 push
+                    showSettings = true
                 } label: {
                     Image(systemName: "gearshape")
                         .font(AppFont.heading())
@@ -85,6 +103,23 @@ struct StatsView: View {
         }
         .sheet(isPresented: $showAddCategory) {
             AddCategorySheet()
+        }
+        .fullScreenCover(isPresented: $showSettings) {
+            // v2.3.1：设置页自带 NavigationStack + 本地 navigationDestination（About 推入用），
+            // 与外层 TabView 栈完全解耦。
+            NavigationStack {
+                SettingsView()
+                    .navigationDestination(for: HomeDestination.self) { destination in
+                        switch destination {
+                        case .about:
+                            AboutView()
+                        case .categoryDetail(let id):
+                            CategoryDetailView(categoryID: id)
+                        case .settings:
+                            SettingsView()
+                        }
+                    }
+            }
         }
         .sheet(isPresented: $showShareSheet) {
             if let pdfURL {
